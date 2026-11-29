@@ -123,7 +123,19 @@
           "regionName" : "search",
           "type" : "region"
         }, {
-          
+          "components" : [ {
+            "componentAttributes" : {
+              "NavigationMenuEditorRefresh" : "Default_Navigation4",
+              "alignment" : "left",
+              "showAppLauncher" : false,
+              "showBackLabel" : false,
+              "showHomeLink" : false
+            },
+            "componentName" : "forceCommunity:multiLevelNavigationWrapper",
+            "id" : "fdeced13-6086-44c0-9784-6d5e552c32d4",
+            "renditionMap" : { },
+            "type" : "component"
+          } ],
           "id" : "f9ea7507-fb90-4d1a-871b-153a78ed83b3",
           "regionName" : "nav",
           "type" : "region"
@@ -254,7 +266,19 @@
           "regionName" : "search",
           "type" : "region"
         }, {
-          
+          "components" : [ {
+            "componentAttributes" : {
+              "NavigationMenuEditorRefresh" : "Default_Navigation4",
+              "alignment" : "left",
+              "showAppLauncher" : false,
+              "showBackLabel" : true,
+              "showHomeLink" : false
+            },
+            "componentName" : "forceCommunity:multiLevelNavigationWrapper",
+            "id" : "4efc4aff-e75e-4046-a237-605bacdf0258",
+            "renditionMap" : { },
+            "type" : "component"
+          } ],
           "id" : "d2560742-6963-4ddc-82d5-2fa73929bd85",
           "regionName" : "nav",
           "type" : "region"
