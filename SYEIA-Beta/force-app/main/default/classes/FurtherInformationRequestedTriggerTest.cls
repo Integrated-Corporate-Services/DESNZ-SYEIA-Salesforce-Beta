@@ -44,6 +44,7 @@ private class FurtherInformationRequestedTriggerTest {
     static void testAfterInsertPublishesEvents() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
+        fir.Further_Information_Requested_Deadline__c = Date.today().addDays(14);
 
         Test.startTest();
         insert fir;
@@ -58,8 +59,12 @@ private class FurtherInformationRequestedTriggerTest {
             'One event should be published on insert');
         Assert.areEqual(String.valueOf(fir.Id), firIdFromEvent(0),
             'Insert event payload should contain the FIR Id');
-        Assert.isFalse(payloadAt(0).containsKey('FIR_Requested_Deadline'),
-            'Insert should not send FIR_Requested_Deadline');
+        Assert.isTrue(payloadAt(0).containsKey('FIR_Requested_Deadline'),
+            'Insert should send FIR_Requested_Deadline');
+        Assert.areEqual(String.valueOf(Date.today().addDays(14)),
+            payloadAt(0).get('FIR_Requested_Deadline'));
+        Assert.isFalse(payloadAt(0).containsKey('responseDueDate'),
+            'responseDueDate is no longer sent');
     }
 
     @IsTest
@@ -118,7 +123,7 @@ private class FurtherInformationRequestedTriggerTest {
     }
 
     @IsTest
-    static void testAfterUpdateWithoutChanges() {
+    static void testAfterUpdateWithoutDeadlineChangePublishesNothing() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
         insert fir;
@@ -131,10 +136,8 @@ private class FurtherInformationRequestedTriggerTest {
         Test.getEventBus().deliver();
         Test.stopTest();
 
-        Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
-            'Updates still publish');
-        Assert.isFalse(payloadAt(0).containsKey('FIR_Requested_Deadline'),
-            'Unchanged deadline should not be sent');
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Update without a deadline change should not publish');
     }
 
     @IsTest
