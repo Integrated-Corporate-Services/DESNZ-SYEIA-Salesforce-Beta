@@ -1,6 +1,12 @@
 /**
  * Publishes Further_Information_Request_Event__e platform events when
- * Further_Information_Requested__c records are inserted or updated.
+ * Further_Information_Requested__c records are inserted, or updated with
+ * a changed deadline.
+ *
+ * Publishing rules:
+ *   Insert : always publishes.
+ *   Update : publishes only when Further_Information_Requested_Deadline__c
+ *            has changed. Other updates publish nothing.
  *
  * Platform event fields:
  *   AWS_Application_Id__c   Text(255)
@@ -10,8 +16,7 @@
  *   Recipient_Type__c       (NWL only)
  *
  * Payload__c shape:
- *   { firId, requestId, responseDueDate, message [, FIR_Requested_Deadline] }
- *   FIR_Requested_Deadline is only included on update when the deadline changed.
+ *   { firId, requestId, message, FIR_Requested_Deadline }
  */
 public with sharing class FurtherInfoRequestedEventPublisher {
 
@@ -37,12 +42,27 @@ public with sharing class FurtherInfoRequestedEventPublisher {
             return;
         }
 
-        // 1. Collect the Case Ids from the incoming records
+        // 1. Keep only inserts, and updates where the deadline changed
+        List<Further_Information_Requested__c> recordsToPublish =
+            new List<Further_Information_Requested__c>();
         Set<Id> caseIds = new Set<Id>();
+
         for (Further_Information_Requested__c rec : newRecords) {
+            Further_Information_Requested__c oldRec =
+                (oldMap == null) ? null : oldMap.get(rec.Id);
+
+            if (!shouldPublish(rec, oldRec)) {
+                continue;
+            }
+
+            recordsToPublish.add(rec);
             if (rec.Case__c != null) {
                 caseIds.add(rec.Case__c);
             }
+        }
+
+        if (recordsToPublish.isEmpty()) {
+            return;
         }
 
         // 2. One query for all Cases (bulk-safe)
@@ -56,10 +76,7 @@ public with sharing class FurtherInfoRequestedEventPublisher {
             new List<Further_Information_Request_Event__e>();
         List<Id> sourceIds = new List<Id>(); // keeps results aligned with records
 
-        for (Further_Information_Requested__c rec : newRecords) {
-            Further_Information_Requested__c oldRec =
-                (oldMap == null) ? null : oldMap.get(rec.Id);
-
+        for (Further_Information_Requested__c rec : recordsToPublish) {
             Case__c relatedCase = caseMap.get(rec.Case__c);
             String awsAppId = (relatedCase == null) ? null : relatedCase.AWS_Application_Id__c;
             String caseNamePrefix = (relatedCase == null || relatedCase.Name == null)
@@ -70,7 +87,7 @@ public with sharing class FurtherInfoRequestedEventPublisher {
                 AWS_Application_Id__c  = truncate(awsAppId, AWS_APP_ID_MAX),
                 Case__c                = truncate(String.valueOf(rec.Case__c), CASE_MAX),
                 Type_of_Application__c = truncate(caseNamePrefix, APP_TYPE_MAX),
-                Payload__c             = truncate(buildPayload(rec, oldRec), PAYLOAD_MAX)
+                Payload__c             = truncate(buildPayload(rec), PAYLOAD_MAX)
             );
 
             // Only populate recipient type for NWL applications
@@ -80,10 +97,6 @@ public with sharing class FurtherInfoRequestedEventPublisher {
 
             events.add(evt);
             sourceIds.add(rec.Id);
-        }
-
-        if (events.isEmpty()) {
-            return;
         }
 
         List<Database.SaveResult> results = EventBus.publish(events);
@@ -101,43 +114,36 @@ public with sharing class FurtherInfoRequestedEventPublisher {
     }
 
     /**
-     * Builds the payload without an old record (insert / direct calls).
+     * Insert (oldRec == null): always publish.
+     * Update: publish only when the deadline has changed.
      */
     @TestVisible
-    private static String buildPayload(Further_Information_Requested__c rec) {
-        return buildPayload(rec, null);
-    }
-
-    /**
-     * Builds the JSON payload. FIR_Requested_Deadline is only included
-     * on update when the deadline has changed.
-     * JSONGenerator is used so the key order matches the agreed contract.
-     */
-    @TestVisible
-    private static String buildPayload(
+    private static Boolean shouldPublish(
         Further_Information_Requested__c rec,
         Further_Information_Requested__c oldRec
     ) {
+        if (oldRec == null) {
+            return true;
+        }
+        return rec.Further_Information_Requested_Deadline__c
+            != oldRec.Further_Information_Requested_Deadline__c;
+    }
+
+    /**
+     * Builds the JSON payload.
+     * JSONGenerator is used so the key order matches the agreed contract.
+     */
+    @TestVisible
+    private static String buildPayload(Further_Information_Requested__c rec) {
         JSONGenerator gen = JSON.createGenerator(true);
         gen.writeStartObject();
         writeStringOrNull(gen, 'firId', rec.Id == null ? null : String.valueOf(rec.Id));
         writeStringOrNull(gen, 'requestId', rec.Name);
-        writeStringOrNull(gen, 'responseDueDate',
+        writeStringOrNull(gen, 'message', rec.Additional_Information_Required__c);
+        writeStringOrNull(gen, 'FIR_Requested_Deadline',
             rec.Further_Information_Requested_Deadline__c == null
                 ? null
                 : String.valueOf(rec.Further_Information_Requested_Deadline__c));
-        writeStringOrNull(gen, 'message', rec.Additional_Information_Required__c);
-
-        // Only on update, and only when the deadline has changed
-        if (oldRec != null
-                && rec.Further_Information_Requested_Deadline__c
-                   != oldRec.Further_Information_Requested_Deadline__c) {
-            writeStringOrNull(gen, 'FIR_Requested_Deadline',
-                rec.Further_Information_Requested_Deadline__c == null
-                    ? null
-                    : String.valueOf(rec.Further_Information_Requested_Deadline__c));
-        }
-
         gen.writeEndObject();
         return gen.getAsString();
     }
