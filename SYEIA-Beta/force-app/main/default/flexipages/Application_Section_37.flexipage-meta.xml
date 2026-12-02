@@ -2353,12 +2353,6 @@
         </itemInstances>
         <itemInstances>
             <componentInstance>
-                <componentName>routePointGroupedList</componentName>
-                <identifier>c_routePointGroupedList</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
                 <componentName>routeMap</componentName>
                 <identifier>c_routeMap</identifier>
             </componentInstance>
