@@ -178,6 +178,7 @@ public with sharing class InboundForm_Processor {
 
         // Phase 1.5: Apply applicant profile updates to existing Party__c records (bulk SOQL/DML)
         InboundForm_ProfileUpdateHandler.processBulk(orderedResults);
+        processReassignmentsBulk(orderedResults);
 
         // Phase 2: Commit successful records (consolidated DML)
         commitAllRecords(results);
@@ -312,7 +313,494 @@ public with sharing class InboundForm_Processor {
         }
     }    
 
-   private static void handleFIRResponseSubmittedEvent(
+   
+    private static void handleReassignmentEvent(
+        InboundForm_JSONParser parser,
+        ProcessingResult result)
+    
+    {
+        result.formType = APPLICATION_REASSIGNED;
+
+        String applicationId = parser.getString('applicationId');
+        String applicantEmail = parser.getString('assignment.current.contact.email');
+
+        if (String.isBlank(applicationId)) 
+        {
+            result.addError('Missing applicationId');
+            return;
+        }
+
+        if (String.isBlank(applicantEmail)) 
+        {
+            result.addError('Missing applicant email');
+            return;
+        }
+    }
+        
+
+    private static void processReassignmentsBulk(List<ProcessingResult> allResults) 
+    {
+        Savepoint sp = null;
+
+
+        try
+        {
+            List<ProcessingResult> reassignmentResults = new List<ProcessingResult>();
+            for (ProcessingResult result : allresults) 
+            {
+                if (result.success && result.formType == APPLICATION_REASSIGNED ) {
+                    reassignmentResults.add(result);
+                }
+            }
+
+            if (reassignmentResults.isEmpty()) 
+            {
+                return;
+            }
+
+            Set<String> applicationIds = new Set<String>();
+
+            for (ProcessingResult result : reassignmentResults) 
+            {
+                applicationIds.add(result.parser.getString('applicationId'));
+            }
+
+            List<Case__c> cases = [
+                SELECT Id, AWS_Application_Id__c,
+                    RecordType.DeveloperName 
+                FROM Case__c
+                WHERE AWS_Application_Id__c IN :applicationIds
+            ];
+
+            Map<String, List<Case__c>> casesByApplicationId = new Map<String, List<Case__c>>();
+
+            for (Case__c caseRecord : cases) 
+            {
+                String applicationId = caseRecord.AWS_Application_Id__c;
+
+                if (!casesByApplicationId.containsKey(applicationId)) 
+                {
+                    casesByApplicationId.put(applicationId, new List<Case__c>());
+                }
+                casesByApplicationId.get(applicationId).add(caseRecord);
+            }
+
+            Set<Id> caseIds = new Set<Id>();
+
+            for (ProcessingResult result : reassignmentResults) 
+            {
+                String applicationId = result.parser.getString('applicationId');
+                List<Case__c> matchingCases = casesByApplicationId.get(applicationId);
+
+                if (matchingCases == null || matchingCases.isEmpty()) 
+                {
+                    result.addError('No Case found for applicationId: ' + applicationId);
+                    continue;
+                }
+
+                if (matchingCases.size() > 1) 
+                {
+                    result.addError('Multiple Cases found for applicationId: ' + applicationId);
+                    continue;
+                }
+
+                Case__c parentCase = matchingCases[0];
+                caseIds.add(parentCase.Id);
+            }
+
+            if (caseIds.isEmpty()) 
+            {
+                return;
+            }
+
+            List<Party__c> parties = [
+                SELECT Id, Name, Case__c, Email__C, Phone__c, 
+                    Person_Identification__c, 
+                    Application_Party_Id__c,
+                    RecordType.DeveloperName, 
+                    Representative__c,
+                    (SELECT Id, Address_Line1__c,
+                            Address_Line_2__c, Town_City__c, 
+                            County__c, Postcode__c, Country__c
+                        FROM Addresses__r)
+                FROM Party__c
+                WHERE Case__c IN :caseIds
+            ];
+
+            Map<Id, List<Party__c>> partiesByCaseId = new Map<Id, List<Party__c>>();
+            for (Party__c party : parties) {
+                if (!partiesByCaseId.containsKey(party.Case__c)) {
+                    partiesByCaseId.put(party.Case__c, new List<Party__c>());
+                }
+                partiesByCaseId.get(party.Case__c).add(party);
+            }
+
+            Map<Id, Party__c> partiesToUpdate = new Map<Id, Party__c>();
+            Map<Id, Address__c> addressesToUpdate = new Map<Id, Address__c>();
+            Map<Id, List<ProcessingResult>> resultsByRecordId = new Map<Id, List<ProcessingResult>>();
+            Map<Id, Address__c> addressesToInsert = new Map<Id, Address__c>();
+
+            for (ProcessingResult result : reassignmentResults) 
+            {
+                if (!result.success) 
+                {
+                    continue;
+                }  
+
+                String applicationId = result.parser.getString('applicationId');
+                List<Case__c> matchingCases = casesByApplicationId.get(applicationId);
+
+                if (matchingCases == null || matchingCases.isEmpty()) 
+                {
+                    continue;
+                }
+
+                Case__c parentCase = matchingCases[0];
+                List<Party__c> caseParties = partiesByCaseId.get(parentCase.Id);
+
+                if (caseParties == null || caseParties.isEmpty()) 
+                {
+                    result.addError('No Party records found for Case: ' + parentCase.Id);
+                    continue;
+                }
+
+                List<Party__c> matchingParties = new List<Party__c>();
+
+                String caseRecordType = parentCase.RecordType.DeveloperName;
+
+                if (caseRecordType == 'Section_37')
+                {
+                    Set<Id> representativeIds = new Set<Id>();
+
+                    for (Party__c party : caseParties) 
+                    {
+                        if (party.RecordType.DeveloperName =='Organisation' && party.Representative__c != null)
+                        {
+                            representativeIds.add(party.Representative__c);
+                        }
+                    }
+
+                    for (Party__c party : caseParties) 
+                    {
+                        if (party.RecordType.DeveloperName == 'Individual' && representativeIds.contains(party.Id)) 
+                        {
+                            matchingParties.add(party);
+                        }
+                    }
+                }
+                else if (caseRecordType == 'Necessary_Wayleaves') 
+                {
+                    for (Party__c party : caseParties) 
+                    {
+                        if (party.RecordType.DeveloperName == 'Individual' && party.Application_Party_Id__c == 'NWL_ORGANISATION') 
+                        {
+                            matchingParties.add(party);
+                        }
+                    }
+                }
+                else 
+                {
+                    result.addError('Unsupported Case record type: ' + caseRecordType);
+                    continue;
+                }
+
+                if (matchingParties.isEmpty()) 
+                {
+                    result.addError('No applicant found for Case:' + parentCase.Id);
+                    continue;
+                }
+
+                if (matchingParties.size() > 1) 
+                {
+                    result.addError('Multiple applicants found for Case:' + parentCase.Id);
+                    continue;
+                }
+
+                Party__c applicant = matchingParties[0];
+
+                Party__c updatedApplicant = new Party__c(Id = applicant.Id);
+
+                updatedApplicant.Name =
+                    result.parser.getString('assignment.current.contact.name');
+
+                updatedApplicant.Email__c =
+                    result.parser.getString('assignment.current.contact.email');
+                
+                updatedApplicant.Phone__c =
+                    result.parser.getString('assignment.current.contact.phone');
+                
+                updatedApplicant.Person_Identification__c =
+                    result.parser.getString('assignment.current.personId');
+
+
+
+                String addressLine1 =
+                    result.parser.getString('assignment.current.contact.address.addressLine1');
+                
+                String addressLine2 =
+                    result.parser.getString('assignment.current.contact.address.addressLine2');
+
+                String townCity =
+                    result.parser.getString('assignment.current.contact.address.townCity');
+
+                String county =
+                    result.parser.getString('assignment.current.contact.address.county');
+
+                String postcode =
+                    result.parser.getString('assignment.current.contact.address.postcode');
+
+                String countryCode= 
+                    result.parser.getString('assignment.current.contact.address.countryCode');
+
+                List<Address__c> applicantAddresses = new List<Address__c>();
+                List<Party__c> matchingOrganisations = new List<Party__c>();
+
+                if (caseRecordType == 'Necessary_Wayleaves')
+                {
+                    for (Party__c party : caseParties) 
+                    {
+                        if (party.RecordType.DeveloperName == 'Organisation' && party.Application_Party_Id__c == 'NWL_ORGANISATION') 
+                        {
+                            matchingOrganisations.add(party);
+                            applicantAddresses.addAll(party.Addresses__r);
+                        }  
+                    }
+                }
+                else if (caseRecordType == 'Section_37')
+                {
+                    for (Party__c party : caseParties) 
+                    {
+                        if (party.RecordType.DeveloperName == 'Organisation' && party.Representative__c == applicant.Id) 
+                        {
+                            matchingOrganisations.add(party);
+                            applicantAddresses.addAll(party.Addresses__r);
+                        }  
+                    }
+                }
+
+
+
+
+                if (matchingOrganisations.size() != 1)
+                {
+                    result.addError('Expected one applicant organisation for Case: ' + parentCase.Id);
+                    continue;
+                }
+
+                Party__c organisationParty = matchingOrganisations[0];
+
+                if (applicantAddresses.size() > 1)
+                {
+                    result.addError('Multiple addresses found for applicant: ' + applicant.Id);
+                    continue;
+                }
+
+                if (applicantAddresses.isEmpty()
+                    && (String.isBlank(addressLine1)
+                    && String.isBlank(addressLine2)
+                    && String.isBlank(townCity)
+                    && String.isBlank(county)
+                    && String.isBlank(postcode)
+                    && String.isBlank(countryCode)))
+                {
+                    
+                    result.addError('No address details supplied for applicant: ' + applicant.Id);
+                    continue;
+                }
+
+
+
+
+                Address__c updatedAddress;
+
+                if (applicantAddresses.isEmpty())
+                {
+                    updatedAddress = new Address__c( 
+                        Party__c = organisationParty.Id
+                    );
+                }
+                else
+                {
+                    updatedAddress = new Address__c(
+                        Id = applicantAddresses[0].Id);
+                }
+        
+
+                updatedAddress.Address_Line1__c = addressLine1;
+                updatedAddress.Address_Line_2__c = addressLine2;
+                updatedAddress.Town_City__c = townCity;
+                updatedAddress.County__c = county;
+                updatedAddress.Postcode__c = postcode;
+                updatedAddress.Country__c = countryCode;
+
+                partiesToUpdate.put(applicant.Id, updatedApplicant);
+
+                if (applicantAddresses.isEmpty())
+                {
+                    addressesToInsert.put(organisationParty.Id, updatedAddress);
+                } 
+                else 
+                {
+                    addressesToUpdate.put(updatedAddress.Id, updatedAddress);
+                }
+
+                if (!resultsByRecordId.containsKey(applicant.Id)) 
+                {
+                    resultsByRecordId.put(applicant.Id, new List<ProcessingResult>());
+                }
+
+                resultsByRecordId.get(applicant.Id).add(result);
+
+                Id addressKey = applicantAddresses.isEmpty()
+                    ? organisationParty.Id
+                    : updatedAddress.Id;
+
+                if (!resultsByRecordId.containsKey(addressKey))
+                {
+                    resultsByRecordId.put(addressKey, new List<ProcessingResult>());
+                }
+
+                resultsByRecordId.get(addressKey).add(result);
+
+            }
+
+            if (partiesToUpdate.isEmpty() 
+                && addressesToUpdate.isEmpty()
+                && addressesToInsert.isEmpty()) 
+            {
+                return;
+            }
+
+            sp = Database.setSavepoint();
+
+            Boolean reassignmentFailed=False;
+
+            //Bulk update applicant contact details
+            if (!partiesToUpdate.isEmpty())
+            {
+                List<Party__c> partyRecords = partiesToUpdate.values();
+
+                Database.SaveResult[] partyResults = Database.update(partyRecords, false);
+                handleReassignmentDmlResults(partyResults, partyRecords, resultsByRecordId);
+
+                for (Database.SaveResult savResult : partyResults)
+                {
+                    if (!savResult.isSuccess())
+                    {
+                        reassignmentFailed=True;
+                    }
+                }
+            }
+
+            //Bulk update applicant address details
+            if (!reassignmentFailed && !addressesToUpdate.isEmpty())
+            {
+                List<Address__c> addressRecords = addressesToUpdate.values();
+                Database.SaveResult[] addressResults = Database.update(addressRecords, false);
+                handleReassignmentDmlResults(addressResults, addressRecords, resultsByRecordId);
+
+                for (Database.SaveResult savResult : addressResults)
+                {
+                    if (!savResult.isSuccess())
+                    {
+                        reassignmentFailed=True;
+                    }
+                }
+            }
+
+            // Bulk insert new applicant addresses
+            if (!reassignmentFailed && !addressesToInsert.isEmpty())
+            {
+                List<Address__c> newAddressRecords = addressesToInsert.values();
+                Database.SaveResult[] insertResults = Database.insert(newAddressRecords, false);
+                
+                handleReassignmentDmlResults(insertResults, newAddressRecords, resultsByRecordId);
+
+                for (Database.SaveResult savResult : insertResults)
+                {
+                    if (!savResult.isSuccess())
+                    {
+                        reassignmentFailed=True;
+                    }
+                }
+            }
+
+            // Roll back reassignment changes if any DML operation failed
+            if (reassignmentFailed)
+            {
+                Database.rollback(sp);
+                sp = null;
+                for (ProcessingResult result : reassignmentResults)
+                {
+                    if (result.success)
+                    {
+                        result.addError('Reassignment rolled back due to a database failure');
+                    }
+                }
+            }
+        }
+
+
+        
+
+        catch (Exception e)
+        {
+
+            if (sp != null)
+            {
+                Database.rollback(sp);
+                sp = null;
+            }
+
+            for (ProcessingResult result : allResults)
+            {
+                if (result.formType == APPLICATION_REASSIGNED && result.success)
+                {
+                    result.addError('Reassignment processing failed: ' + e.getMessage());
+                }
+            }
+
+            Logger.error('Reassignment processing failed: ' + e.getMessage());
+            Logger.setScenario('InboundForm_Processor.processReassignmentsBulk');
+            Logger.saveLog();
+        }
+    }
+
+
+    private static void handleReassignmentDmlResults( Database.SaveResult[] saveResults, List<SObject> records, Map<Id, List<ProcessingResult>> resultsByRecordId) {
+        for (Integer i = 0; i < saveResults.size(); i++) 
+        {
+            if (!saveResults[i].isSuccess()) 
+            {
+                Id recordId = records[i].Id;
+
+                if (recordId == null && records[i] instanceof Address__c) 
+                {
+                    Address__c addressRecord = (Address__c)records[i];
+                    recordId = addressRecord.Party__c;
+                }
+                
+                String errorMessage = formatDmlErrors(saveResults[i].getErrors());
+
+                List<ProcessingResult> relatedResults = resultsByRecordId.get(recordId);
+
+                if (relatedResults != null) 
+                {
+                    for (ProcessingResult result : relatedResults) 
+                    {
+                        result.addError(errorMessage);
+                    }
+                }
+            }
+        }
+    }
+
+
+            
+   
+        
+   
+    private static void handleFIRResponseSubmittedEvent(
         InboundForm_JSONParser parser,
         ProcessingResult result)
     {
@@ -483,6 +971,13 @@ public with sharing class InboundForm_Processor {
             {
                 System.debug('Raghu-test' + eventType);
                 handleFIRResponseSubmittedEvent(parser, result);
+                return result;
+            }
+
+            if(parser.getString('eventType') == APPLICATION_REASSIGNED)
+            {
+                System.debug('Processing event' + APPLICATION_REASSIGNED);
+                handleReassignmentEvent(parser, result);
                 return result;
             }
 
