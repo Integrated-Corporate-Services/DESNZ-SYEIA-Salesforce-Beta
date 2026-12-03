@@ -122,13 +122,17 @@ public with sharing class FurtherInfoRequestedEventPublisher {
         Further_Information_Requested__c rec,
         Further_Information_Requested__c oldRec
     ) {
+       
+        if (rec.Date_Further_Info_Request_Resolved__c != null) {
+            return false;
+        }
+        
         if (oldRec == null) {
             return true;
         }
         return rec.Further_Information_Requested_Deadline__c
             != oldRec.Further_Information_Requested_Deadline__c;
     }
-
     /**
      * Builds the JSON payload.
      * JSONGenerator is used so the key order matches the agreed contract.
