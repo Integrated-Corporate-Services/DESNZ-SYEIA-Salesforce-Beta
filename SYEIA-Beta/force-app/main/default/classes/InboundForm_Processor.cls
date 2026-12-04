@@ -554,6 +554,7 @@ public with sharing class InboundForm_Processor {
 
                 List<Address__c> applicantAddresses = new List<Address__c>();
                 List<Party__c> matchingOrganisations = new List<Party__c>();
+                List<Address__c> individualAddresses = applicant.Addresses__r;
 
                 if (caseRecordType == 'Necessary_Wayleaves')
                 {
@@ -588,6 +589,10 @@ public with sharing class InboundForm_Processor {
                 }
 
                 Party__c organisationParty = matchingOrganisations[0];
+                Party__c updatedOrganisation = new Party__c(Id = organisationParty.Id);
+
+                updatedOrganisation.Email__c = updatedApplicant.Email__c;
+                updatedOrganisation.Phone__c = updatedApplicant.Phone__c;
 
                 if (applicantAddresses.size() > 1)
                 {
@@ -595,7 +600,13 @@ public with sharing class InboundForm_Processor {
                     continue;
                 }
 
-                if (applicantAddresses.isEmpty()
+                if (individualAddresses.size() > 1)
+                {
+                    result.addError('Multiple addresses found for  individual: ' + applicant.Id);
+                    continue;
+                }
+
+                if ((applicantAddresses.isEmpty() || individualAddresses.isEmpty())
                     && (String.isBlank(addressLine1)
                     && String.isBlank(addressLine2)
                     && String.isBlank(townCity)
@@ -632,8 +643,27 @@ public with sharing class InboundForm_Processor {
                 updatedAddress.County__c = county;
                 updatedAddress.Postcode__c = postcode;
                 updatedAddress.Country__c = countryCode;
+                
+                Address__c updatedIndividualAddress;
+
+                if (individualAddresses.isEmpty())
+                {
+                    updatedIndividualAddress = new Address__c (Party__c = applicant.Id);
+                }
+                else
+                {
+                    updatedIndividualAddress = new Address__c (Id = individualAddresses[0].Id);
+                }
+
+                updatedIndividualAddress.Address_Line1__c = addressLine1;
+                updatedIndividualAddress.Address_Line_2__c = addressLine2;
+                updatedIndividualAddress.Town_City__c = townCity;
+                updatedIndividualAddress.County__c = county;
+                updatedIndividualAddress.Postcode__c = postcode;
+                updatedIndividualAddress.Country__c = countryCode;
 
                 partiesToUpdate.put(applicant.Id, updatedApplicant);
+                partiesToUpdate.put(organisationParty.Id, updatedOrganisation);
 
                 if (applicantAddresses.isEmpty())
                 {
@@ -644,12 +674,29 @@ public with sharing class InboundForm_Processor {
                     addressesToUpdate.put(updatedAddress.Id, updatedAddress);
                 }
 
+                if (individualAddresses.isEmpty())
+                {
+                    addressesToInsert.put(applicant.Id, updatedIndividualAddress);
+                } 
+                else 
+                {
+                    addressesToUpdate.put(updatedIndividualAddress.Id, updatedIndividualAddress);
+                }
+
                 if (!resultsByRecordId.containsKey(applicant.Id)) 
                 {
                     resultsByRecordId.put(applicant.Id, new List<ProcessingResult>());
                 }
 
                 resultsByRecordId.get(applicant.Id).add(result);
+
+                if (!resultsByRecordId.containsKey(organisationParty.Id)) 
+                {
+                    resultsByRecordId.put(organisationParty.Id, new List<ProcessingResult>());
+                }
+
+                resultsByRecordId.get(organisationParty.Id).add(result);
+
 
                 Id addressKey = applicantAddresses.isEmpty()
                     ? organisationParty.Id
@@ -660,7 +707,23 @@ public with sharing class InboundForm_Processor {
                     resultsByRecordId.put(addressKey, new List<ProcessingResult>());
                 }
 
-                resultsByRecordId.get(addressKey).add(result);
+
+                if (!resultsByRecordId.get(addressKey).contains(result))
+                {
+                    resultsByRecordId.get(addressKey).add(result);
+                }
+
+                if (!individualAddresses.isEmpty())
+                {
+                    Id individualAddressKey = updatedIndividualAddress.Id;
+
+                    if (!resultsByRecordId.containsKey(individualAddressKey))
+                    {
+                        resultsByRecordId.put(individualAddressKey, new List<ProcessingResult>());
+                    }
+
+                    resultsByRecordId.get(individualAddressKey).add(result);
+                }
 
             }
 
@@ -1850,6 +1913,7 @@ public with sharing class InboundForm_Processor {
             Map<String, List<ProcessingResult>> ownersByObject =
                 new Map<String, List<ProcessingResult>>();
             Map<String, List<SObject>> recordsByCollection = new Map<String, List<SObject>>();
+            Map<String, List<ProcessingResult>> ownersByCollection = new Map<String, List<ProcessingResult>>();
             Map<String, InboundForm_MappingConfig.CollectionConfig> configByCollection =
                 new Map<String, InboundForm_MappingConfig.CollectionConfig>();
             
@@ -1867,6 +1931,7 @@ public with sharing class InboundForm_Processor {
                     ownersByObject.get(targetObj).addAll(gathered.owners);
 
                     recordsByCollection.put(collConfig.collectionName, gathered.records);
+                    ownersByCollection.put(collConfig.collectionName, gathered.owners);
                     configByCollection.put(collConfig.collectionName, collConfig);
                 }
             }
@@ -1907,7 +1972,8 @@ public with sharing class InboundForm_Processor {
                         && String.isNotBlank(collConfig.parentLinkSfField)) {
                     Map<String, Id> linkMap = buildLinkMapFromRecords(
                         recordsByCollection.get(collectionName),
-                        collConfig.parentLinkSfField
+                        collConfig.parentLinkSfField,
+                        ownersByCollection.get(collectionName)
                     );
                     allLinkMaps.put(collectionName, linkMap);
                 }
@@ -2081,21 +2147,26 @@ public with sharing class InboundForm_Processor {
      * Build link map from inserted records for parent-child linking
      */
     private static Map<String, Id> buildLinkMapFromRecords(
-            List<SObject> records, 
-            String linkField) {
-        
+            List<SObject> records,
+            String linkField,
+            List<ProcessingResult> owners) 
+    {
         Map<String, Id> linkMap = new Map<String, Id>();
         
-        for (SObject rec : records) {
+        for (Integer i = 0; i < records.size(); i++) {
+            SObject rec = records[i];
+            
             if (rec.Id != null && String.isNotBlank(linkField)) {
                 Object linkObj = rec.get(linkField);
+
                 String linkValue = linkObj != null ? String.valueOf(linkObj) : null;
-                if (String.isNotBlank(linkValue)) {
-                    linkMap.put(linkValue, rec.Id);
+                if (String.isNotBlank(linkValue)) 
+                {
+                    String uniqueKey = String.valueOf(owners[i].inboundRequestId) + ':' + linkValue;
+                    linkMap.put(uniqueKey, rec.Id);
                 }
             }
         }
-        
         return linkMap;
     }
     
@@ -2128,7 +2199,8 @@ public with sharing class InboundForm_Processor {
                     // Link to parent collection
                     Object linkObj = record.get(collConfig.childLinkSfField);
                     String linkValue = linkObj != null ? String.valueOf(linkObj) : null;
-                    Id parentId = parentLinkMap.get(linkValue);
+                    String uniqueKey = String.valueOf(result.inboundRequestId) + ':' + linkValue;
+                    Id parentId = parentLinkMap.get(uniqueKey);
                     if (parentId != null && String.isNotBlank(collConfig.parentLookupField)) {
                         record.put(collConfig.parentLookupField, parentId);
                     }
