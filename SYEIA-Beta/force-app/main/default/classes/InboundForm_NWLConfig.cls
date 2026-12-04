@@ -263,6 +263,7 @@ public class InboundForm_NWLConfig {
         config.addCollection(getLandownerConfig());
         config.addCollection(getRepresentativeConfig());
         config.addCollection(getApplicantAddressConfig());
+        config.addCollection(getApplicantContactAddressConfig());
         config.addCollection(getObjectorAddressConfig());
         config.addCollection(getLandownerAddressConfig());
         config.addCollection(getRepresentativeAddressConfig());
@@ -308,6 +309,7 @@ public class InboundForm_NWLConfig {
                 .setTargetObject('Party__c')
                 .setTargetRecordType('Individual')
                 .setParentLookupField('Case__c')
+                .setParentLinkSfField('Application_Party_Id__c')
                 .setProcessingOrder(23);
 
         applicantContacts.addFieldMapping(InboundForm_MappingConfig.stringField(
@@ -325,8 +327,6 @@ public class InboundForm_NWLConfig {
             'Application_Party_Id__c'
         ));
         
-        applicantContacts.addFieldMapping(InboundForm_MappingConfig.stringField('phone', 'Phone__c'));
-
         return applicantContacts;
     }
 
@@ -453,6 +453,39 @@ public class InboundForm_NWLConfig {
                 .setParentLinkSfField('Application_Party_Id__c')
                 .setChildLinkSfField('Application_Party_Identification__c')
                 .setProcessingOrder(29);
+
+        addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'address_line1',
+            'Address_Line1__c'
+        ));
+        addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'address_line2',
+            'Address_Line_2__c'
+        ));
+        addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'postcode',
+            'Postcode__c'
+        ));
+        addresses.addFieldMapping(InboundForm_MappingConfig.defaultValue(
+            'NWL_ORGANISATION',
+            'Application_Party_Identification__c'
+        ));
+
+        return addresses;
+    }
+
+    private static InboundForm_MappingConfig.CollectionConfig getApplicantContactAddressConfig() {
+        InboundForm_MappingConfig.CollectionConfig addresses =
+            new InboundForm_MappingConfig.CollectionConfig()
+                .setCollectionName('ApplicantContactAddresses')
+                .setJsonPath('sections.applicantDetails')
+                .setTargetObject('Address__c')
+                .setParentLookupField('Party__c')
+                .setParentCollection('ApplicantContacts')
+                .setParentLinkJsonField('application_party_id')
+                .setParentLinkSfField('Application_Party_Id__c')
+                .setChildLinkSfField('Application_Party_Identification__c')
+                .setProcessingOrder(33);
 
         addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
             'address_line1',
