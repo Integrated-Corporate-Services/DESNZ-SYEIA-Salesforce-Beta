@@ -67,7 +67,7 @@
             <name>recipientAddresses</name>
             <value>
                 <collectionElements>
-                    <stringValue>necessarywayleaves@energysecurity.gov.uk</stringValue>
+                    <elementReference>$Label.NWL_Team_Email</elementReference>
                 </collectionElements>
             </value>
         </inputParameters>
@@ -173,7 +173,7 @@
             <name>recipientAddresses</name>
             <value>
                 <collectionElements>
-                    <stringValue>s37consents@energysecurity.gov.uk</stringValue>
+                    <elementReference>$Label.S37_Email</elementReference>
                 </collectionElements>
             </value>
         </inputParameters>

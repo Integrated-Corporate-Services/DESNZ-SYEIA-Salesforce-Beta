@@ -6,7 +6,6 @@
     <permissionSets>PS_AWS_API_Integration</permissionSets>
     <permissionSets>PS_Bypass_DocGen_Approval</permissionSets>
     <permissionSets>PS_Case_Create_Edit</permissionSets>
-    <permissionSets>PS_Case_Delete</permissionSets>
     <permissionSets>PS_Case_Management_Suite</permissionSets>
     <permissionSets>PS_Case_Manual_Share</permissionSets>
     <permissionSets>PS_Case_Read</permissionSets>

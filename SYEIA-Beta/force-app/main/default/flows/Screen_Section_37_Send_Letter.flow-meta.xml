@@ -17,11 +17,19 @@
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientAddresses</name>
-            <value/>
+            <value>
+                <collectionElements>
+                    <elementReference>collection_ToAddresses</elementReference>
+                </collectionElements>
+            </value>
         </inputParameters>
         <inputParameters>
             <name>ccAddresses</name>
-            <value/>
+            <value>
+                <collectionElements>
+                    <elementReference>collection_CcAddresses</elementReference>
+                </collectionElements>
+            </value>
         </inputParameters>
         <inputParameters>
             <name>senderType</name>
@@ -32,7 +40,7 @@
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <stringValue>s37consents@energysecurity.gov.uk</stringValue>
+                <elementReference>$Label.S37_Email</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
@@ -468,7 +476,8 @@
     </decisions>
     <description>Send Section 37 Letter
 Email Template
-LPA Email</description>
+LPA Email
+Section 37</description>
     <environments>Default</environments>
     <formulas>
         <name>formula_emailSubject_DV</name>
