@@ -29,7 +29,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             normalizeInstalledAssets(records);
             enrichInstalledAssets(parser, records);
             normalizeLandLocation(records);
-            removeEmptyCaseNotes(records);
+			removeEmptyCaseNotes(records);
             InboundForm_Processor.applyPaymentRules(parser, records);
         } catch (Exception e) {
             Logger.error('Error in NWL afterBuild: ' + e.getMessage());
@@ -43,7 +43,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
         // No-op for NWL.
     }
 
-    public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
+     public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
         try {
             Case__c caseToUpdate = new Case__c(Id = primaryCaseId);
             Boolean shouldUpdate = false;
@@ -115,18 +115,6 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
                 caseToUpdate.Landowner__c = landowner.Id;
                 shouldUpdate = true;
 
-            Party__c landowner = getPartyByTypeAndApplicationPartyId(
-                insertedRecords,
-                'Landowner',
-                'NWL_LANDOWNER'
-            );
-          //System.debug(LoggingLevel.INFO, 'Raghu details-16 '+ landownerId);
-                      //System.debug(LoggingLevel.INFO, 'Raghu details-17 '+ landowner);
-            if (insertedCase != null
-                    && insertedCase.Is_Objector_also_Landowner__c != 'Yes'
-                    && landownerId != null) {     
-                         caseToUpdate.Landowner__c = landownerId;
-                        shouldUpdate = true;
                 if (objectorIsLandowner == 'Yes' && objector != null) {
                     copyPartyDetails(objector, landowner);
                     partiesToUpdate.add(landowner);
@@ -157,7 +145,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
             Logger.saveLog();
         }
-    }
+    }    
 
     /**
      * Finds a Party in the inserted records; falls back to the database
@@ -194,6 +182,190 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
         target.Email__c        = source.Email__c;
         target.Organisation__c = source.Organisation__c;
     }
+    
+  /*  public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
+        try {
+            Case__c caseToUpdate = new Case__c(Id = primaryCaseId);
+            
+            Boolean shouldUpdate = false;
+            Boolean landownerShouldUpdate = false;
+            Boolean representativeShouldUpdate = false;
+
+            Id applicantOrgId = getApplicantOrganisationId(primaryCaseId, insertedRecords);
+            if (applicantOrgId != null) {
+                try {
+                    update new Case__c(
+                        Id = primaryCaseId,
+                        DNO__c = applicantOrgId
+                    );
+                } catch (Exception e) {
+                    Logger.error('Error updating NWL case DNO lookup: ' + e.getMessage());
+                    Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
+                    Logger.saveLog();
+                }
+            }
+
+            Case__c insertedCasenew = [
+    			SELECT Id, Is_Objector_also_Landowner__c, Does_Objector_Have_Representative__c
+    			FROM Case__c
+    			WHERE Id = :primaryCaseId
+    			LIMIT 1
+			];
+            
+            Id paymentId = getFirstRecordId(insertedRecords, 'Payment__c');
+            if (paymentId != null) {
+                caseToUpdate.Payment__c = paymentId;
+                shouldUpdate = true;
+            }
+
+            Id relatedLandId = getFirstRecordId(insertedRecords, 'Land__c');
+            if (relatedLandId != null) {
+                caseToUpdate.Related_Land__c = relatedLandId;
+                shouldUpdate = true;
+            }
+
+            Id objectorId = getPartyIdByTypeAndApplicationPartyId(
+                insertedRecords,
+                'Objector',
+                'NWL_OBJECTOR'
+            );
+            Party__c objector = getPartyByTypeAndApplicationPartyId(
+                insertedRecords,
+                'Objector',
+                'NWL_OBJECTOR'
+            );
+            if (objectorId != null) {
+                caseToUpdate.Objector__c = objectorId;
+                shouldUpdate = true;
+            }
+         
+            Party__c representative = getPartyByTypeAndApplicationPartyId(
+                insertedRecords,
+                'Representative',
+                'NWL_REPRESENTATIVE'
+            );
+            
+            Id representativeId = representative == null ? null : representative.Id;
+            
+            //System.debug(LoggingLevel.INFO, 'Raghu details-15 '+ representativeId);
+          
+            Case__c insertedCase = getFirstCase(insertedRecords);
+            
+            if (insertedCase != null
+                    && insertedCase.Does_Objector_Have_Representative__c == 'No'
+                    && objectorId != null) {     
+                         caseToUpdate.Representative__c = representativeId;
+                         shouldUpdate = true;
+            }
+            else if (insertedCasenew != null 
+                     	&& insertedCasenew.Does_Objector_Have_Representative__c == 'No'
+                   		 && representativeId != null){
+                	caseToUpdate.Representative__c = representativeId;
+                	shouldUpdate = true;
+					//System.debug(LoggingLevel.INFO, 'Raghu inside-else-represent '+ insertedCasenew);
+                
+                    //System.debug(LoggingLevel.INFO, 'Raghu landownerinside-else-represent '+ representative);
+                    
+                    representative.name  =  objector?.Name;        
+                    representative.Salutation__c = objector?.Salutation__c;
+                    representative.Phone__c = objector?.Phone__c;
+                    representative.Email__c = objector?.Email__c;
+                    representativeShouldUpdate = true;
+            }
+
+            
+            if (insertedCase != null
+                    && insertedCase.Does_Objector_Have_Representative__c == 'Yes'
+                    && representativeId != null) {     
+                         caseToUpdate.Representative__c = representativeId;
+                        shouldUpdate = true;
+            }
+
+            Id landownerId = getPartyIdByTypeAndApplicationPartyId(
+                insertedRecords,
+                'Landowner',
+                'NWL_LANDOWNER'
+            );
+
+            Party__c landowner = getPartyByTypeAndApplicationPartyId(
+                insertedRecords,
+                'Landowner',
+                'NWL_LANDOWNER'
+            );
+          //System.debug(LoggingLevel.INFO, 'Raghu details-16 '+ landownerId);
+                      //System.debug(LoggingLevel.INFO, 'Raghu details-17 '+ landowner);
+            if (insertedCase != null
+                    && insertedCase.Is_Objector_also_Landowner__c != 'Yes'
+                    && landownerId != null) {     
+                         caseToUpdate.Landowner__c = landownerId;
+                        shouldUpdate = true;
+            }
+            else if (insertedCasenew != null 
+                     	&& insertedCasenew.Is_Objector_also_Landowner__c != 'Yes'
+                   		 && landownerId != null){
+                          caseToUpdate.Landowner__c = landownerId;
+                        shouldUpdate = true;
+            }
+            
+            if (insertedCase != null
+                    && insertedCase.Is_Objector_also_Landowner__c == 'Yes'
+                    && objectorId != null) {
+                	caseToUpdate.Landowner__c = objectorId;
+                	shouldUpdate = true;
+					//System.debug(LoggingLevel.INFO, 'Raghu inside'+ insertedCase);
+                    //System.debug(LoggingLevel.INFO, 'Raghu landownerinside'+ landowner);
+                    landowner.Salutation__c = objector?.Salutation__c;
+                    landowner.Phone__c = objector?.Phone__c;
+                    landowner.Email__c = objector?.Email__c;
+                    landownerShouldUpdate = true;
+            }
+             else if (insertedCasenew != null 
+                     	&& insertedCasenew.Is_Objector_also_Landowner__c == 'Yes'
+                   		 && landownerId != null){
+                	caseToUpdate.Landowner__c = landownerId;
+                	shouldUpdate = true;
+					//System.debug(LoggingLevel.INFO, 'Raghu inside-else '+ insertedCasenew);
+                    //System.debug(LoggingLevel.INFO, 'Raghu landownerinside-else '+ landowner);
+                    
+                    landowner.name  =  objector?.Name;        
+                    landowner.Salutation__c = objector?.Salutation__c;
+                    landowner.Phone__c = objector?.Phone__c;
+                    landowner.Email__c = objector?.Email__c;
+                    landownerShouldUpdate = true;
+            }
+            
+
+            linkApplicantContactToApplicant(primaryCaseId);
+
+            linkLandToSiteAddress(insertedRecords);
+
+            /*if (!shouldUpdate) {
+                return;
+            }*/
+
+/*            try {
+                if (shouldUpdate) {
+                	update caseToUpdate;
+            	}
+                
+                if (landownerShouldUpdate) {
+                    update landowner;
+                }
+                
+                if(representativeShouldUpdate){
+                    update representative;
+                }
+            } catch (Exception e) {
+                Logger.error('Error updating NWL case lookups: ' + e.getMessage());
+                Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
+                Logger.saveLog();
+            }
+        } catch (Exception e) {
+            Logger.error('Unexpected error in NWL afterAllInserts: ' + e.getMessage());
+            Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
+            Logger.saveLog();
+        }
+    } */
 
     private static void normalizeApplicationType(Case__c caseRecord) {
         if (!String.isBlank(caseRecord.Application_Type__c)) {
@@ -693,11 +865,12 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             Logger.saveLog();
         }
     }
-
+    
     /**
      * Drops migration Case Notes with no comment, so payloads where
      * salesforceMigration.salesforce_notes is null don't create empty notes.
      */
+    
     @TestVisible
     private static void removeEmptyCaseNotes(Map<String, List<SObject>> records) {
         if (!records.containsKey('Case_Note__c')) {
@@ -711,5 +884,5 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
                 notes.remove(i);
             }
         }
-    }
+    }    
 }

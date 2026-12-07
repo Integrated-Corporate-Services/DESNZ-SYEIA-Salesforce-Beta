@@ -286,6 +286,8 @@ private class InboundForm_NWLConfigTest {
         Assert.areEqual('Asset_Information__c', installedAssetsConfig.targetObject,
             'Installed assets should create Asset_Information__c records');
     }
+ 
+    
     @IsTest
     static void testGetConfig_HasMigrationCaseNotesCollection() {
         InboundForm_MappingConfig.FormTypeConfig config = InboundForm_NWLConfig.getConfig();
@@ -322,6 +324,6 @@ private class InboundForm_NWLConfigTest {
 
         Assert.isTrue(noteMappingsByTarget.containsKey('Name'),
             'Case note name should have a default value');
-    }
-
+    }    
+    
 }
