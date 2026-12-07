@@ -871,6 +871,7 @@ public with sharing class InboundForm_Processor {
         {
             String applicationId = parser.getString('applicationId');
             String applicantComment = parser.getString('response.comment');
+            string salesforceFirId = parser.getString('salesforceFirId');
             List<Case__c> cases;
             if (String.isBlank(applicationId))
             {
@@ -885,7 +886,8 @@ public with sharing class InboundForm_Processor {
                     AWS_Application_Id__c,
                      (SELECT Id, Comment_From_Applicant__c,
                         Date_Information_was_Received__c
-                FROM Further_Information_Requested__r)
+                FROM Further_Information_Requested__r 
+                WHERE ID  = :salesforceFirId ) 
                 FROM Case__c
                 WHERE AWS_Application_Id__c = :applicationId
                 ORDER BY CreatedDate DESC
