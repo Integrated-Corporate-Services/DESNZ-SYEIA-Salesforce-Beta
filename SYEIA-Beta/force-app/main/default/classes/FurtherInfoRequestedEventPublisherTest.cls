@@ -78,12 +78,13 @@ private class FurtherInfoRequestedEventPublisherTest {
 
         Map<String, Object> payload = payloadOf(evt);
         Assert.areEqual('Please send the map', payload.get('message'));
-        Assert.areEqual(String.valueOf(Date.today().addDays(14)), payload.get('responseDueDate'));
         Assert.isTrue(payload.containsKey('requestId'));
         Assert.isTrue(payload.containsKey('firId'), 'Payload should always contain firId');
         Assert.isNull(payload.get('firId'), 'Unsaved record has no Id, so firId is null');
-        Assert.isFalse(payload.containsKey('FIR_Requested_Deadline'),
-            'No old record, so FIR_Requested_Deadline is not sent');
+        Assert.isFalse(payload.containsKey('responseDueDate'), 'responseDueDate is no longer sent');
+        Assert.isTrue(payload.containsKey('FIR_Requested_Deadline'),
+            'Insert always sends FIR_Requested_Deadline');
+        Assert.areEqual(String.valueOf(Date.today().addDays(14)), payload.get('FIR_Requested_Deadline'));
     }
 
     @IsTest
@@ -120,7 +121,7 @@ private class FurtherInfoRequestedEventPublisherTest {
     }
 
     @IsTest
-    static void testUpdatePathWithOldMap() {
+    static void testOldMapWithoutMatchingRecordIsTreatedAsInsert() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Landowner', 'Updated request');
 
@@ -131,7 +132,8 @@ private class FurtherInfoRequestedEventPublisherTest {
         );
         Test.stopTest();
 
-        Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size());
+        Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'No old record found, so it publishes like an insert');
         Assert.areEqual('Landowner', FurtherInfoRequestedEventPublisher.publishedEvents[0].Recipient_Type__c);
     }
 
@@ -154,7 +156,7 @@ private class FurtherInfoRequestedEventPublisherTest {
     }
 
     @IsTest
-    static void testInsertOmitsFirRequestedDeadline() {
+    static void testInsertIncludesFirRequestedDeadline() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
 
         Test.startTest();
@@ -162,12 +164,14 @@ private class FurtherInfoRequestedEventPublisherTest {
         Test.stopTest();
 
         Map<String, Object> payload = payloadOf(FurtherInfoRequestedEventPublisher.publishedEvents[0]);
-        Assert.isFalse(payload.containsKey('FIR_Requested_Deadline'),
-            'Insert has no previous deadline to compare');
+        Assert.isTrue(payload.containsKey('FIR_Requested_Deadline'),
+            'Insert should always send the deadline');
+        Assert.areEqual(String.valueOf(Date.today().addDays(14)), payload.get('FIR_Requested_Deadline'));
+        Assert.isFalse(payload.containsKey('responseDueDate'), 'responseDueDate is no longer sent');
     }
 
     @IsTest
-    static void testDeadlineChangeAddsFirRequestedDeadline() {
+    static void testDeadlineChangePublishesEvent() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Deadline test');
         insert rec;
@@ -185,13 +189,12 @@ private class FurtherInfoRequestedEventPublisherTest {
         Map<String, Object> payload = payloadOf(FurtherInfoRequestedEventPublisher.publishedEvents[0]);
         Assert.areEqual(String.valueOf(rec.Id), payload.get('firId'),
             'Update event should carry the same FIR Id');
-        Assert.isTrue(payload.containsKey('FIR_Requested_Deadline'),
-            'Changed deadline should be sent');
         Assert.areEqual(String.valueOf(newDeadline), payload.get('FIR_Requested_Deadline'));
+        Assert.isFalse(payload.containsKey('responseDueDate'), 'responseDueDate is no longer sent');
     }
 
     @IsTest
-    static void testUpdateWithoutDeadlineChangeOmitsFirRequestedDeadline() {
+    static void testUpdateWithoutDeadlineChangePublishesNothing() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Before');
         insert rec;
@@ -203,11 +206,8 @@ private class FurtherInfoRequestedEventPublisherTest {
         update rec;
         Test.stopTest();
 
-        Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
-            'Updates still publish');
-        Map<String, Object> payload = payloadOf(FurtherInfoRequestedEventPublisher.publishedEvents[0]);
-        Assert.isFalse(payload.containsKey('FIR_Requested_Deadline'),
-            'Unchanged deadline should not be sent');
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Update without a deadline change should not publish');
     }
 
     @IsTest
@@ -223,9 +223,10 @@ private class FurtherInfoRequestedEventPublisherTest {
         update rec;
         Test.stopTest();
 
+        Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Clearing the deadline is a change, so it publishes');
         Map<String, Object> payload = payloadOf(FurtherInfoRequestedEventPublisher.publishedEvents[0]);
-        Assert.isTrue(payload.containsKey('FIR_Requested_Deadline'),
-            'Clearing the deadline is a change, so the key is sent');
+        Assert.isTrue(payload.containsKey('FIR_Requested_Deadline'));
         Assert.isNull(payload.get('FIR_Requested_Deadline'));
     }
 
@@ -250,6 +251,35 @@ private class FurtherInfoRequestedEventPublisherTest {
     }
 
     @IsTest
+    static void testBulkUpdateOnlyPublishesChangedDeadlines() {
+        Id nwlCaseId = caseId(NWL_AWS_ID);
+
+        List<Further_Information_Requested__c> recs = new List<Further_Information_Requested__c>();
+        for (Integer i = 0; i < 10; i++) {
+            recs.add(fir(nwlCaseId, 'Applicant', 'Msg ' + i));
+        }
+        insert recs;
+
+        FurtherInfoRequestedEventPublisher.publishedEvents.clear();
+
+        // Change the deadline on half, only the message on the other half
+        for (Integer i = 0; i < recs.size(); i++) {
+            if (Math.mod(i, 2) == 0) {
+                recs[i].Further_Information_Requested_Deadline__c = Date.today().addDays(40);
+            } else {
+                recs[i].Additional_Information_Required__c = 'Message only ' + i;
+            }
+        }
+
+        Test.startTest();
+        update recs;
+        Test.stopTest();
+
+        Assert.areEqual(5, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Only records with a changed deadline should publish');
+    }
+
+    @IsTest
     static void testPublishFailureIsHandled() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         String tooLong = 'X'.repeat(300);
@@ -265,6 +295,168 @@ private class FurtherInfoRequestedEventPublisherTest {
     }
 
     // ------------------------------------------------------------------
+    // Resolved requests (Date_Further_Info_Request_Resolved__c populated)
+    // ------------------------------------------------------------------
+    @IsTest
+    static void testResolvedRecordPublishesNothingOnDirectCall() {
+        Id nwlCaseId = caseId(NWL_AWS_ID);
+        Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Already resolved');
+        rec.Date_Further_Info_Request_Resolved__c = Date.today();
+
+        Test.startTest();
+        FurtherInfoRequestedEventPublisher.publishEvents(
+            new List<Further_Information_Requested__c>{ rec },
+            null
+        );
+        Test.stopTest();
+
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Resolved request should not be sent to AWS');
+    }
+
+    @IsTest
+    static void testInsertResolvedRecordPublishesNothing() {
+        Id nwlCaseId = caseId(NWL_AWS_ID);
+        Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Resolved on insert');
+        rec.Date_Further_Info_Request_Resolved__c = Date.today();
+
+        Test.startTest();
+        insert rec;
+        Test.stopTest();
+
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Inserting a resolved request should not publish');
+    }
+
+    @IsTest
+    static void testResolvingRecordPublishesNothing() {
+        Id nwlCaseId = caseId(NWL_AWS_ID);
+        Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'To be resolved');
+        insert rec;
+
+        FurtherInfoRequestedEventPublisher.publishedEvents.clear();
+
+        Test.startTest();
+        rec.Date_Further_Info_Request_Resolved__c = Date.today();   // resolved, deadline unchanged
+        update rec;
+        Test.stopTest();
+
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Resolving a request should not publish');
+    }
+
+    @IsTest
+    static void testResolvedRecordWithDeadlineChangePublishesNothing() {
+        Id nwlCaseId = caseId(NWL_AWS_ID);
+        Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Resolve and move deadline');
+        insert rec;
+
+        FurtherInfoRequestedEventPublisher.publishedEvents.clear();
+
+        Test.startTest();
+        rec.Date_Further_Info_Request_Resolved__c     = Date.today();
+        rec.Further_Information_Requested_Deadline__c = Date.today().addDays(60);
+        update rec;
+        Test.stopTest();
+
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Resolved request should not publish even if the deadline changed');
+    }
+
+    @IsTest
+    static void testBulkInsertSkipsResolvedRecords() {
+        Id nwlCaseId = caseId(NWL_AWS_ID);
+
+        List<Further_Information_Requested__c> recs = new List<Further_Information_Requested__c>();
+        for (Integer i = 0; i < 10; i++) {
+            Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Msg ' + i);
+            if (Math.mod(i, 2) == 0) {
+                rec.Date_Further_Info_Request_Resolved__c = Date.today();
+            }
+            recs.add(rec);
+        }
+
+        Test.startTest();
+        insert recs;
+        Test.stopTest();
+
+        Assert.areEqual(5, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Only unresolved records should publish');
+    }
+
+    // ------------------------------------------------------------------
+    // shouldPublish
+    // ------------------------------------------------------------------
+    @IsTest
+    static void testShouldPublishOnInsert() {
+        Further_Information_Requested__c rec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1)
+        );
+        Assert.isTrue(FurtherInfoRequestedEventPublisher.shouldPublish(rec, null),
+            'Insert (no old record) should always publish');
+    }
+
+    @IsTest
+    static void testShouldPublishWhenDeadlineChanged() {
+        Further_Information_Requested__c oldRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1)
+        );
+        Further_Information_Requested__c newRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 15)
+        );
+        Assert.isTrue(FurtherInfoRequestedEventPublisher.shouldPublish(newRec, oldRec));
+    }
+
+    @IsTest
+    static void testShouldNotPublishWhenDeadlineUnchanged() {
+        Further_Information_Requested__c oldRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1),
+            Additional_Information_Required__c = 'Before'
+        );
+        Further_Information_Requested__c newRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1),
+            Additional_Information_Required__c = 'After'
+        );
+        Assert.isFalse(FurtherInfoRequestedEventPublisher.shouldPublish(newRec, oldRec));
+    }
+
+    @IsTest
+    static void testShouldNotPublishWhenResolvedOnInsert() {
+        Further_Information_Requested__c rec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 15),
+            Date_Further_Info_Request_Resolved__c     = Date.newInstance(2026, 12, 2)
+        );
+        Assert.isFalse(FurtherInfoRequestedEventPublisher.shouldPublish(rec, null),
+            'Resolved request should not publish on insert');
+    }
+
+    @IsTest
+    static void testShouldNotPublishWhenResolvedAndDeadlineChanged() {
+        Further_Information_Requested__c oldRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1)
+        );
+        Further_Information_Requested__c newRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 15),
+            Date_Further_Info_Request_Resolved__c     = Date.newInstance(2026, 12, 2)
+        );
+        Assert.isFalse(FurtherInfoRequestedEventPublisher.shouldPublish(newRec, oldRec),
+            'Resolved request should not publish even if the deadline changed');
+    }
+
+    @IsTest
+    static void testShouldPublishWhenResolvedDateCleared() {
+        Further_Information_Requested__c oldRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1),
+            Date_Further_Info_Request_Resolved__c     = Date.newInstance(2026, 12, 2)
+        );
+        Further_Information_Requested__c newRec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 15)
+        );
+        Assert.isTrue(FurtherInfoRequestedEventPublisher.shouldPublish(newRec, oldRec),
+            'Reopened request with a changed deadline should publish');
+    }
+
+    // ------------------------------------------------------------------
     // buildPayload
     // ------------------------------------------------------------------
     @IsTest
@@ -276,26 +468,25 @@ private class FurtherInfoRequestedEventPublisherTest {
 
         Assert.isTrue(payload.containsKey('firId'));
         Assert.isTrue(payload.containsKey('requestId'));
-        Assert.isTrue(payload.containsKey('responseDueDate'));
         Assert.isTrue(payload.containsKey('message'));
-        Assert.isFalse(payload.containsKey('FIR_Requested_Deadline'));
+        Assert.isTrue(payload.containsKey('FIR_Requested_Deadline'));
+        Assert.isFalse(payload.containsKey('responseDueDate'));
         Assert.isNull(payload.get('firId'));
-        Assert.isNull(payload.get('responseDueDate'));
         Assert.isNull(payload.get('message'));
+        Assert.isNull(payload.get('FIR_Requested_Deadline'));
     }
 
     @IsTest
-    static void testBuildPayloadWithOldRecordDeadlineChanged() {
-        Further_Information_Requested__c oldRec = new Further_Information_Requested__c(
-            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 1)
-        );
-        Further_Information_Requested__c newRec = new Further_Information_Requested__c(
-            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 15)
+    static void testBuildPayloadWithDeadline() {
+        Further_Information_Requested__c rec = new Further_Information_Requested__c(
+            Further_Information_Requested_Deadline__c = Date.newInstance(2026, 12, 15),
+            Additional_Information_Required__c = 'Send plans'
         );
 
-        String json = FurtherInfoRequestedEventPublisher.buildPayload(newRec, oldRec);
+        String json = FurtherInfoRequestedEventPublisher.buildPayload(rec);
         Map<String, Object> payload = (Map<String, Object>) System.JSON.deserializeUntyped(json);
 
         Assert.areEqual('2026-12-15', payload.get('FIR_Requested_Deadline'));
+        Assert.areEqual('Send plans', payload.get('message'));
     }
 }

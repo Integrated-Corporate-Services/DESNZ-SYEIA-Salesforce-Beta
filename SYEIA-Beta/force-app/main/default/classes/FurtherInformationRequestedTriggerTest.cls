@@ -44,6 +44,7 @@ private class FurtherInformationRequestedTriggerTest {
     static void testAfterInsertPublishesEvents() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
+        fir.Further_Information_Requested_Deadline__c = Date.today().addDays(14);
 
         Test.startTest();
         insert fir;
@@ -58,8 +59,12 @@ private class FurtherInformationRequestedTriggerTest {
             'One event should be published on insert');
         Assert.areEqual(String.valueOf(fir.Id), firIdFromEvent(0),
             'Insert event payload should contain the FIR Id');
-        Assert.isFalse(payloadAt(0).containsKey('FIR_Requested_Deadline'),
-            'Insert should not send FIR_Requested_Deadline');
+        Assert.isTrue(payloadAt(0).containsKey('FIR_Requested_Deadline'),
+            'Insert should send FIR_Requested_Deadline');
+        Assert.areEqual(String.valueOf(Date.today().addDays(14)),
+            payloadAt(0).get('FIR_Requested_Deadline'));
+        Assert.isFalse(payloadAt(0).containsKey('responseDueDate'),
+            'responseDueDate is no longer sent');
     }
 
     @IsTest
@@ -118,7 +123,7 @@ private class FurtherInformationRequestedTriggerTest {
     }
 
     @IsTest
-    static void testAfterUpdateWithoutChanges() {
+    static void testAfterUpdateWithoutDeadlineChangePublishesNothing() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
         insert fir;
@@ -131,10 +136,8 @@ private class FurtherInformationRequestedTriggerTest {
         Test.getEventBus().deliver();
         Test.stopTest();
 
-        Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
-            'Updates still publish');
-        Assert.isFalse(payloadAt(0).containsKey('FIR_Requested_Deadline'),
-            'Unchanged deadline should not be sent');
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Update without a deadline change should not publish');
     }
 
     @IsTest
@@ -163,5 +166,94 @@ private class FurtherInformationRequestedTriggerTest {
         for (Integer i = 0; i < 50; i++) {
             Assert.isTrue(payloadAt(i).containsKey('FIR_Requested_Deadline'));
         }
+    }
+
+    // ------------------------------------------------------------------
+    // RESOLVED  ->  Date_Further_Info_Request_Resolved__c populated
+    //               nothing is sent to AWS
+    // ------------------------------------------------------------------
+    @IsTest
+    static void testAfterInsertResolvedPublishesNothing() {
+        Case__c app = getApplication();
+        Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
+        fir.Further_Information_Requested_Deadline__c = Date.today().addDays(14);
+        fir.Date_Further_Info_Request_Resolved__c     = Date.today();
+
+        Test.startTest();
+        insert fir;
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Assert.areEqual(1,
+            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id],
+            'Resolved FIR record should still be inserted');
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Inserting a resolved request should not publish');
+    }
+
+    @IsTest
+    static void testAfterUpdateResolvingPublishesNothing() {
+        Case__c app = getApplication();
+        Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
+        insert fir;
+
+        FurtherInfoRequestedEventPublisher.publishedEvents.clear();
+
+        Test.startTest();
+        fir.Date_Further_Info_Request_Resolved__c = Date.today();   // resolve only
+        update fir;
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Resolving a request should not publish');
+    }
+
+    @IsTest
+    static void testAfterUpdateResolvedWithDeadlineChangePublishesNothing() {
+        Case__c app = getApplication();
+        Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
+        insert fir;
+
+        FurtherInfoRequestedEventPublisher.publishedEvents.clear();
+
+        Test.startTest();
+        fir.Date_Further_Info_Request_Resolved__c     = Date.today();
+        fir.Further_Information_Requested_Deadline__c = Date.today().addDays(21);
+        update fir;
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Resolved request should not publish even if the deadline changed');
+    }
+
+    @IsTest
+    static void testAfterUpdateBulkSkipsResolvedRecords() {
+        Case__c app = getApplication();
+
+        List<Further_Information_Requested__c> firs = new List<Further_Information_Requested__c>();
+        for (Integer i = 0; i < 50; i++) {
+            firs.add(newFir(app.Id, 'Applicant'));
+        }
+        insert firs;
+
+        FurtherInfoRequestedEventPublisher.publishedEvents.clear();
+
+        // All deadlines change; half the records are also resolved
+        for (Integer i = 0; i < firs.size(); i++) {
+            firs[i].Further_Information_Requested_Deadline__c = Date.today().addDays(21);
+            if (Math.mod(i, 2) == 0) {
+                firs[i].Date_Further_Info_Request_Resolved__c = Date.today();
+            }
+        }
+
+        Test.startTest();
+        update firs;
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Assert.areEqual(25, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
+            'Only unresolved records with a changed deadline should publish');
     }
 }

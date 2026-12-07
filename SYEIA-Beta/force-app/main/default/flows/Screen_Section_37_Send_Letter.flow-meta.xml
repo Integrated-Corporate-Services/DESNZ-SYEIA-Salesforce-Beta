@@ -32,7 +32,7 @@
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <stringValue>s37consents@energysecurity.gov.uk</stringValue>
+                <elementReference>$Label.S37_Email</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
@@ -468,7 +468,8 @@
     </decisions>
     <description>Send Section 37 Letter
 Email Template
-LPA Email</description>
+LPA Email
+Section 37</description>
     <environments>Default</environments>
     <formulas>
         <name>formula_emailSubject_DV</name>
