@@ -17,7 +17,7 @@ private class FurtherInformationRequestedTriggerTest {
     }
 
     private static Case__c getApplication() {
-        return [SELECT Id FROM Case__c WHERE AWS_Application_Id__c = 'AWS-FIR-001' LIMIT 1];
+        return [SELECT Id FROM Case__c WHERE AWS_Application_Id__c = 'AWS-FIR-001' WITH SYSTEM_MODE LIMIT 1];
     }
 
     private static Further_Information_Requested__c newFir(Id caseId, String recipient) {
@@ -52,7 +52,7 @@ private class FurtherInformationRequestedTriggerTest {
         Test.stopTest();
 
         Assert.areEqual(1,
-            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id],
+            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id WITH SYSTEM_MODE],
             'FIR record should be inserted and trigger should run without errors');
 
         Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -82,7 +82,7 @@ private class FurtherInformationRequestedTriggerTest {
         Test.stopTest();
 
         Assert.areEqual(200,
-            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id]);
+            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id WITH SYSTEM_MODE]);
         Assert.areEqual(200, FurtherInfoRequestedEventPublisher.publishedEvents.size());
 
         // Every event should carry one of the inserted FIR Ids
@@ -185,7 +185,7 @@ private class FurtherInformationRequestedTriggerTest {
         Test.stopTest();
 
         Assert.areEqual(1,
-            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id],
+            [SELECT COUNT() FROM Further_Information_Requested__c WHERE Case__c = :app.Id WITH SYSTEM_MODE],
             'Resolved FIR record should still be inserted');
         Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
             'Inserting a resolved request should not publish');

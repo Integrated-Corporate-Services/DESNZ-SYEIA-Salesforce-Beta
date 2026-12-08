@@ -17,7 +17,7 @@ private class FurtherInfoRequestedEventPublisherTest {
     }
 
     private static Id caseId(String awsId) {
-        return [SELECT Id FROM Case__c WHERE AWS_Application_Id__c = :awsId LIMIT 1].Id;
+        return [SELECT Id FROM Case__c WHERE AWS_Application_Id__c = :awsId WITH SYSTEM_MODE LIMIT 1].Id;
     }
 
     private static Further_Information_Requested__c fir(Id caseId, String recipient, String message) {
