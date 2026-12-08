@@ -16,6 +16,74 @@
     <navType>Console</navType>
     <profileActionOverrides>
         <actionName>View</actionName>
+        <content>Application_Compulsory_Purchase_Order</content>
+        <formFactor>Small</formFactor>
+        <pageOrSobjectType>Case__c</pageOrSobjectType>
+        <recordType>Case__c.Compulsory_Purchase_Order</recordType>
+        <type>Flexipage</type>
+        <profile>Base Employee</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Application_Compulsory_Purchase_Order</content>
+        <formFactor>Large</formFactor>
+        <pageOrSobjectType>Case__c</pageOrSobjectType>
+        <recordType>Case__c.Compulsory_Purchase_Order</recordType>
+        <type>Flexipage</type>
+        <profile>Base Employee</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Application_Compulsory_Purchase_Order</content>
+        <formFactor>Small</formFactor>
+        <pageOrSobjectType>Case__c</pageOrSobjectType>
+        <recordType>Case__c.Compulsory_Purchase_Order</recordType>
+        <type>Flexipage</type>
+        <profile>Admin</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Application_Compulsory_Purchase_Order</content>
+        <formFactor>Large</formFactor>
+        <pageOrSobjectType>Case__c</pageOrSobjectType>
+        <recordType>Case__c.Compulsory_Purchase_Order</recordType>
+        <type>Flexipage</type>
+        <profile>Admin</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Record_Notices_Record_Page</content>
+        <formFactor>Small</formFactor>
+        <pageOrSobjectType>CPO_Record_Notices__c</pageOrSobjectType>
+        <type>Flexipage</type>
+        <profile>Base Employee</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Record_Notices_Record_Page</content>
+        <formFactor>Large</formFactor>
+        <pageOrSobjectType>CPO_Record_Notices__c</pageOrSobjectType>
+        <type>Flexipage</type>
+        <profile>Base Employee</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Record_Notices_Record_Page</content>
+        <formFactor>Small</formFactor>
+        <pageOrSobjectType>CPO_Record_Notices__c</pageOrSobjectType>
+        <type>Flexipage</type>
+        <profile>Admin</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Record_Notices_Record_Page</content>
+        <formFactor>Large</formFactor>
+        <pageOrSobjectType>CPO_Record_Notices__c</pageOrSobjectType>
+        <type>Flexipage</type>
+        <profile>Admin</profile>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
         <content>Application_Tree_Lopping</content>
         <formFactor>Small</formFactor>
         <pageOrSobjectType>Case__c</pageOrSobjectType>

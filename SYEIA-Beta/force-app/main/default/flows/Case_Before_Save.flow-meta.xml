@@ -2208,6 +2208,18 @@ SYEIA-1953</description>
         <scale>0</scale>
     </formulas>
     <formulas>
+        <description>SYEIA-2830: new Cases are forced to Application Received, which overwrote the status set by the CPO inbound form handler. CPO keeps whatever status it arrives with (Pre-application when a pre-submission meeting was requested or held); every other case type keeps the original behaviour.</description>
+        <name>form_NewCaseInitialStatus</name>
+        <dataType>String</dataType>
+        <expression>IF(
+AND(
+ TEXT({!$Record.Case_Type__c}) = "Compulsory Purchase Order",
+ NOT(ISBLANK(TEXT({!$Record.Status__c})))
+),
+TEXT({!$Record.Status__c}),
+"Application Received")</expression>
+    </formulas>
+    <formulas>
         <name>form_1st_Abeyance_Duration</name>
         <dataType>Number</dataType>
         <expression>IF(
@@ -2496,7 +2508,7 @@ ISBLANK({!$Record.Procedural_Notice_Letter_Date__c}), ISBLANK({!$Record.Decision
         <inputAssignments>
             <field>Status__c</field>
             <value>
-                <stringValue>Application Received</stringValue>
+                <elementReference>form_NewCaseInitialStatus</elementReference>
             </value>
         </inputAssignments>
         <inputReference>$Record</inputReference>

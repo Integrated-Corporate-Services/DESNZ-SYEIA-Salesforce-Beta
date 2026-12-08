@@ -1,0 +1,167 @@
+{
+  "status": "SUBMITTED",
+  "desnzRef": "CPO09998",
+  "formType": "CPO",
+  "metadata": {
+    "source": "SYEIA",
+    "schemaVersion": 1
+  },
+  "sections": {
+    "orderDetails": {
+      "purpose": "TestCPO",
+      "orderName": "34123"
+    },
+    "recordNotices": {
+      "siteNotice": {
+        "documents": [
+          {
+            "category": "CPO_SITE_NOTICES",
+            "filename": "SYEIA_CPO_Dev_Test_Report_Scenario4.docx",
+            "documentId": "4933fc36-46ce-481e-b701-6219d156f1b3",
+            "fileSizeBytes": "677126",
+            "fileContentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          }
+        ],
+        "mostRecentDisplayedOn": "2026-03-27"
+      },
+      "orderMapsUrl": "https://www.test.com",
+      "statementOfService": {
+        "documents": [
+          {
+            "category": "CPO_QUALIFYING_PERSON_NOTICES",
+            "filename": "2f4d9a594641c4b0661d8be54f1fa7e9992381a6ed973730236740bd4258a730.png",
+            "documentId": "53bf8e5d-9652-404d-8f04-8a5127e2bfc1",
+            "fileSizeBytes": "97344",
+            "fileContentType": "image/png"
+          }
+        ],
+        "lastPersonServedOn": "2026-03-27"
+      },
+      "inspectionAddresses": [
+        {
+          "address": {
+            "line1": "TestCPO",
+            "line2": null,
+            "county": null,
+            "postcode": "BN14JZ",
+            "townCity": "brighton"
+          },
+          "displayOrder": 0,
+          "availableFrom": "2026-03-27"
+        },
+        {
+          "address": {
+            "line1": "TestCPO2",
+            "line2": null,
+            "county": null,
+            "postcode": "BN14JZ",
+            "townCity": "London"
+          },
+          "displayOrder": 1,
+          "availableFrom": "2026-03-27"
+        }
+      ],
+      "newspaperPublications": [
+        {
+          "documents": {
+            "category": "CPO_NEWSPAPER_NOTICES",
+            "filename": "image-20261023-233207.png",
+            "documentId": "e0bb8607-148c-41f2-8f22-44b77ad02649",
+            "fileSizeBytes": "1952337",
+            "fileContentType": "image/png"
+          },
+          "publishedOn": "2026-03-27",
+          "publicationNumber": 1
+        },
+        {
+          "documents": {
+            "category": "CPO_NEWSPAPER_NOTICES",
+            "filename": "SYEIA_CPO_Dev_Test_Report_Scenario4.docx",
+            "documentId": "6482a2f3-08a7-43c8-96dc-11b0a6dec434",
+            "fileSizeBytes": "677126",
+            "fileContentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          },
+          "publishedOn": "2026-04-03",
+          "publicationNumber": 2
+        }
+      ]
+    },
+    "orderDocuments": [
+      {
+        "category": "CPO_ORDER_DOCUMENTS",
+        "filename": "SYEIA_CPO_Dev_Test_Report_Scenario4_1.docx",
+        "documentId": "1c830f9b-35cd-4ac7-9600-d1a5c7f5fc6d",
+        "fileSizeBytes": "677126",
+        "fileContentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      },
+      {
+        "category": "CPO_ORDER_DOCUMENTS",
+        "filename": "SYEIA-2712_CYA_design.png",
+        "documentId": "b8053611-2cc6-48a9-b2a6-ae3a86531588",
+        "fileSizeBytes": "1952337",
+        "fileContentType": "image/png"
+      },
+      {
+        "category": "CPO_STATEMENT_OF_REASONS",
+        "filename": "Feature development plan.pdf",
+        "documentId": "362f8cd5-4913-42e0-8a83-15965a6c6f7d",
+        "fileSizeBytes": "117982",
+        "fileContentType": "application/pdf"
+      },
+      {
+        "category": "CPO_ADDITIONAL_DOCUMENTS",
+        "filename": "a68981f9822cf4b51d49e6572a5b0b79e36e15f8d58eb47898f9e32e14b647fd.png",
+        "documentId": "be5b3ef0-0857-440e-9a3b-d8a043cb6920",
+        "fileSizeBytes": "92077",
+        "fileContentType": "image/png"
+      }
+    ],
+    "projectOverview": {
+      "projectName": "TestCPO",
+      "projectSummary": "TestCPO"
+    },
+    "applicantDetails": {
+      "role": "APPLICANT",
+      "email": "applicant.contact@example.gov.uk",
+      "phone": null,
+      "address": {
+        "city": "Brighton",
+        "county": "East sussex",
+        "postcode": "BN14JZ",
+        "addressLine1": "brunswick row",
+        "addressLine2": null
+      },
+      "operatorRef": "TestCPO",
+      "applicantName": "Electricity North West test",
+      "organisationId": "11111111-1111-1111-1111-111111111111",
+      "contactPersonId": "dff1f147-131c-4510-b17c-752188891e0a",
+      "additionalContacts": [],
+      "applicantContactName": "Applicant Contact"
+    },
+    "executiveSummary": {
+      "documents": [
+        {
+          "category": "CPO_EXECUTIVE_SUMMARY",
+          "filename": "SYEIA-2712_CYA_design.png",
+          "documentId": "a026b40b-5b66-4925-8528-601624fe65a5",
+          "fileSizeBytes": "1952337",
+          "fileContentType": "image/png"
+        }
+      ]
+    },
+    "preSubmissionMeeting": {
+      "answer": "request-meeting",
+      "reason": null
+    }
+  },
+  "eventType": "SUBMITTED",
+  "submittedAt": "2026-11-13T10:30:02.688Z",
+  "submittedBy": {
+    "email": "applicant.contact@example.gov.uk",
+    "userId": "79efaeb7-5dab-456e-9ade-5cac0b75430b",
+    "fullName": "Applicant Contact",
+    "lastName": "Contact",
+    "firstName": "Applicant"
+  },
+  "applicationId": "39f86323-107f-49f6-9b0d-89cd8abeedd5"
+}
