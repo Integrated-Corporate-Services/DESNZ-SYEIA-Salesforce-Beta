@@ -58,6 +58,50 @@ private class FurtherInfoRequestedEventPublisherTest {
     // Event fields by application type
     // ------------------------------------------------------------------
     @IsTest
+    static void testPublisherReadsCaseForUserWithoutAwsFieldAccess() {
+        Profile profile = [SELECT Id FROM Profile WHERE Name = 'Minimum Access - Salesforce' WITH SYSTEM_MODE LIMIT 1];
+        User restrictedUser = new User(
+            ProfileId = profile.Id,
+            Username = 'fir.publisher.' + Crypto.getRandomLong() + '@example.com',
+            LastName = 'FIR Publisher Test',
+            Email = 'fir.publisher@example.com',
+            Alias = 'firtest',
+            TimeZoneSidKey = 'Europe/London',
+            LocaleSidKey = 'en_GB',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Database.insert(restrictedUser, AccessLevel.SYSTEM_MODE);
+        }
+
+        Case__c application = new Case__c(
+            Name = 'NWL-RESTRICTED',
+            AWS_Application_Id__c = 'AWS-RESTRICTED',
+            OwnerId = restrictedUser.Id
+        );
+        Database.insert(application, AccessLevel.SYSTEM_MODE);
+        Database.insert(new Case__Share(
+            ParentId = application.Id,
+            UserOrGroupId = restrictedUser.Id,
+            AccessLevel = 'Read',
+            RowCause = Schema.Case__Share.RowCause.Manual
+        ), AccessLevel.SYSTEM_MODE);
+
+        System.runAs(restrictedUser) {
+            Assert.isFalse(Schema.SObjectType.Case__c.fields.AWS_Application_Id__c.isAccessible());
+            Test.startTest();
+            FurtherInfoRequestedEventPublisher.publishEvents(
+                new List<Further_Information_Requested__c>{ fir(application.Id, 'Applicant', 'Request') },
+                null
+            );
+            Test.stopTest();
+            Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size());
+            Assert.areEqual('AWS-RESTRICTED', FurtherInfoRequestedEventPublisher.publishedEvents[0].AWS_Application_Id__c);
+        }
+    }
+
+    @IsTest
     static void testNwlApplicationSetsRecipientType() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
 
