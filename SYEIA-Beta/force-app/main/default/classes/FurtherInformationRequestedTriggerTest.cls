@@ -9,10 +9,10 @@ private class FurtherInformationRequestedTriggerTest {
     @TestSetup
     static void setupData() {
         CaseTriggerHelper.disableProcessing();   // don't fire the status-update callout logic
-        insert new Case__c(
+        Database.insert(new Case__c(
             Name                  = 'FIR Test Application',
             AWS_Application_Id__c = 'AWS-FIR-001'
-        );
+        ), AccessLevel.SYSTEM_MODE);
         CaseTriggerHelper.enableProcessing();
     }
 
@@ -47,7 +47,7 @@ private class FurtherInformationRequestedTriggerTest {
         fir.Further_Information_Requested_Deadline__c = Date.today().addDays(14);
 
         Test.startTest();
-        insert fir;
+        Database.insert(fir, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();   // deliver any published platform events
         Test.stopTest();
 
@@ -77,7 +77,7 @@ private class FurtherInformationRequestedTriggerTest {
         }
 
         Test.startTest();
-        insert firs;                    // trigger must handle a full 200-record batch
+        Database.insert(firs, AccessLevel.SYSTEM_MODE);                    // trigger must handle a full 200-record batch
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -102,7 +102,7 @@ private class FurtherInformationRequestedTriggerTest {
     static void testAfterUpdatePublishesEvents() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
-        insert fir;
+        Database.insert(fir, AccessLevel.SYSTEM_MODE);
 
         // Ignore the insert event; only check the update
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
@@ -110,7 +110,7 @@ private class FurtherInformationRequestedTriggerTest {
 
         Test.startTest();
         fir.Further_Information_Requested_Deadline__c = newDeadline;   // change deadline
-        update fir;
+        Database.update(fir, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -126,13 +126,13 @@ private class FurtherInformationRequestedTriggerTest {
     static void testAfterUpdateWithoutDeadlineChangePublishesNothing() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
-        insert fir;
+        Database.insert(fir, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         fir.FIR_to_Applicant_or_Landowner__c = 'Landowner';   // not the deadline
-        update fir;
+        Database.update(fir, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -148,7 +148,7 @@ private class FurtherInformationRequestedTriggerTest {
         for (Integer i = 0; i < 50; i++) {
             firs.add(newFir(app.Id, 'Applicant'));
         }
-        insert firs;
+        Database.insert(firs, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
@@ -157,7 +157,7 @@ private class FurtherInformationRequestedTriggerTest {
         }
 
         Test.startTest();
-        update firs;
+        Database.update(firs, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -180,7 +180,7 @@ private class FurtherInformationRequestedTriggerTest {
         fir.Date_Further_Info_Request_Resolved__c     = Date.today();
 
         Test.startTest();
-        insert fir;
+        Database.insert(fir, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -195,13 +195,13 @@ private class FurtherInformationRequestedTriggerTest {
     static void testAfterUpdateResolvingPublishesNothing() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
-        insert fir;
+        Database.insert(fir, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         fir.Date_Further_Info_Request_Resolved__c = Date.today();   // resolve only
-        update fir;
+        Database.update(fir, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -213,14 +213,14 @@ private class FurtherInformationRequestedTriggerTest {
     static void testAfterUpdateResolvedWithDeadlineChangePublishesNothing() {
         Case__c app = getApplication();
         Further_Information_Requested__c fir = newFir(app.Id, 'Applicant');
-        insert fir;
+        Database.insert(fir, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         fir.Date_Further_Info_Request_Resolved__c     = Date.today();
         fir.Further_Information_Requested_Deadline__c = Date.today().addDays(21);
-        update fir;
+        Database.update(fir, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
@@ -236,7 +236,7 @@ private class FurtherInformationRequestedTriggerTest {
         for (Integer i = 0; i < 50; i++) {
             firs.add(newFir(app.Id, 'Applicant'));
         }
-        insert firs;
+        Database.insert(firs, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
@@ -249,7 +249,7 @@ private class FurtherInformationRequestedTriggerTest {
         }
 
         Test.startTest();
-        update firs;
+        Database.update(firs, AccessLevel.SYSTEM_MODE);
         Test.getEventBus().deliver();
         Test.stopTest();
 
