@@ -83,53 +83,10 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
                 shouldUpdate = true;
             }
 
-            Party__c landowner = getPartyByTypeAndApplicationPartyId(
-                insertedRecords,
-                'Landowner',
-                'NWL_LANDOWNER'
-            );
-          //System.debug(LoggingLevel.INFO, 'Raghu details-16 '+ landownerId);
-                      //System.debug(LoggingLevel.INFO, 'Raghu details-17 '+ landowner);
-            if (insertedCase != null
-                    && insertedCase.Is_Objector_also_Landowner__c != 'Yes'
-                    && landownerId != null) {     
-                         caseToUpdate.Landowner__c = landownerId;
-                        shouldUpdate = true;
-            }
-            else if (insertedCasenew != null 
-                     	&& insertedCasenew.Is_Objector_also_Landowner__c != 'Yes'
-                   		 && landownerId != null){
-                          caseToUpdate.Landowner__c = landownerId;
-                        shouldUpdate = true;
-            }
-            
-            if (insertedCase != null
-                    && insertedCase.Is_Objector_also_Landowner__c == 'Yes'
-                    && objectorId != null) {
-                	caseToUpdate.Landowner__c = objectorId;
-                	shouldUpdate = true;
-					//System.debug(LoggingLevel.INFO, 'Raghu inside'+ insertedCase);
-                    //System.debug(LoggingLevel.INFO, 'Raghu landownerinside'+ landowner);
-                    landowner.Salutation__c = objector?.Salutation__c;
-                    landowner.Phone__c = objector?.Phone__c;
-                    landowner.Email__c = objector?.Email__c;
-                    landownerShouldUpdate = true;
-            }
-             else if (insertedCasenew != null 
-                     	&& insertedCasenew.Is_Objector_also_Landowner__c == 'Yes'
-                   		 && landownerId != null){
-                	caseToUpdate.Landowner__c = landownerId;
-                	shouldUpdate = true;
-					//System.debug(LoggingLevel.INFO, 'Raghu inside-else '+ insertedCasenew);
-                    //System.debug(LoggingLevel.INFO, 'Raghu landownerinside-else '+ landowner);
-                    
-                    landowner.name  =  objector?.Name;        
-                    landowner.Salutation__c = objector?.Salutation__c;
-                    landowner.Phone__c = objector?.Phone__c;
-                    landowner.Email__c = objector?.Email__c;
-                    landownerShouldUpdate = true;
-            }
-            
+            // ---------- Representative -> Case__c.Representative__c ----------
+            Party__c representative = findParty(
+                primaryCaseId, insertedRecords, 'Representative', 'NWL_REPRESENTATIVE');
+            String hasRep = savedCase.Does_Objector_Have_Representative__c;
 
             if (representative != null) {
                 caseToUpdate.Representative__c = representative.Id;
