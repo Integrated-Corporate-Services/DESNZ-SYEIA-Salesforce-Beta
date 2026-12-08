@@ -26,6 +26,11 @@
                 <default>false</default>
                 <label>Section 37</label>
             </value>
+            <value>
+                <fullName>Compulsory Purchase Order</fullName>
+                <default>false</default>
+                <label>Compulsory Purchase Order</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

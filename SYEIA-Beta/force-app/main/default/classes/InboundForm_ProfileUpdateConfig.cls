@@ -31,6 +31,9 @@ public class InboundForm_ProfileUpdateConfig {
     public static final String EVENT_TYPE_PATH = 'eventType';
     public static final String EMAIL_PATH = 'email';
     public static final String PERSONAL_IDENTIFIER_PATH = 'personalIdentifier';
+    // Applicant organisation the person belongs to; matches Party__c.Application_Party_Id__c of the
+    // Organisation party created by the application forms (used to name it in the team email)
+    public static final String ORGANISATION_ID_PATH = 'organisationId';
     public static final String CHANGES_PATH = 'changes';
     public static final String NEW_VALUE_KEY = 'newValue';
     public static final String OLD_VALUE_KEY = 'oldValue';

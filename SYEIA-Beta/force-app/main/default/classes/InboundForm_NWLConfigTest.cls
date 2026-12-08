@@ -195,6 +195,8 @@ private class InboundForm_NWLConfigTest {
             'ApplicantContacts collection should exist');
         Assert.isTrue(collectionNames.contains('ApplicantAddresses'),
             'ApplicantAddresses collection should exist');
+        Assert.isTrue(collectionNames.contains('ApplicantContactAddresses'),
+            'ApplicantContactAddresses collection should exist');
         Assert.isTrue(collectionNames.contains('InstalledAssets'),
             'InstalledAssets collection should exist');
         Assert.isTrue(collectionNames.contains('LandDetails'),
