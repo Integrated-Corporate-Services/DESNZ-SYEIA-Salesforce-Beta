@@ -271,7 +271,7 @@ public class InboundForm_NWLConfig {
         config.addCollection(getLandDetailsConfig());
         config.addCollection(getSiteAddressConfig());
         config.addCollection(getPaymentConfig());
-        config.addCollection(getCaseNoteConfig());
+        config.addCollection(getCaseNoteConfig()); 
     }
 
     private static InboundForm_MappingConfig.CollectionConfig getApplicantConfig() {
@@ -717,7 +717,7 @@ public class InboundForm_NWLConfig {
 
         return siteAddress;
     }
- 
+    
     private static InboundForm_MappingConfig.CollectionConfig getCaseNoteConfig() {
         InboundForm_MappingConfig.CollectionConfig caseNotes =
             new InboundForm_MappingConfig.CollectionConfig()
@@ -737,6 +737,6 @@ public class InboundForm_NWLConfig {
         ));
 
         return caseNotes;
-    }    
-    
+    }
+
 }
