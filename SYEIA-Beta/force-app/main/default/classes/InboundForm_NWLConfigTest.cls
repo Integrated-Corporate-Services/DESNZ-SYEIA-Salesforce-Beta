@@ -116,6 +116,8 @@ private class InboundForm_NWLConfigTest {
             'ApplicantContacts collection should exist');
         Assert.isTrue(collectionNames.contains('ApplicantAddresses'),
             'ApplicantAddresses collection should exist');
+        Assert.isTrue(collectionNames.contains('ApplicantContactAddresses'),
+            'ApplicantContactAddresses collection should exist');
         Assert.isTrue(collectionNames.contains('InstalledAssets'),
             'InstalledAssets collection should exist');
         Assert.isTrue(collectionNames.contains('LandDetails'),
@@ -325,5 +327,51 @@ private class InboundForm_NWLConfigTest {
         Assert.isTrue(noteMappingsByTarget.containsKey('Name'),
             'Case note name should have a default value');
     }    
+
+    @IsTest
+    static void testGetConfig_HasApplicantContactAddressesCollection() {
+        InboundForm_MappingConfig.FormTypeConfig config =
+            InboundForm_NWLConfig.getConfig();
+
+        InboundForm_MappingConfig.CollectionConfig contactAddressConfig;
+
+        for (InboundForm_MappingConfig.CollectionConfig coll : config.collections) {
+            if (coll.collectionName == 'ApplicantContactAddresses') {
+                contactAddressConfig = coll;
+                break;
+            }
+        }
+    
+
+        Assert.isNotNull(contactAddressConfig,
+            'ApplicantContactAddresses collection should exist');
+
+        Assert.areEqual('sections.applicantDetails',
+            contactAddressConfig.jsonPath);
+
+        Assert.areEqual('Address__c',
+            contactAddressConfig.targetObject);
+
+        Assert.areEqual('Party__c',
+            contactAddressConfig.parentLookupField);
+
+        Map<String, InboundForm_MappingConfig.FieldMapping> mappingsByTarget =
+            new Map<String, InboundForm_MappingConfig.FieldMapping>();
+
+        for (InboundForm_MappingConfig.FieldMapping mapping :
+            contactAddressConfig.fieldMappings) {
+            mappingsByTarget.put(mapping.targetField, mapping);
+        }
+
+        Assert.areEqual('address_line1',
+            mappingsByTarget.get('Address_Line1__c').jsonPath);
+
+        Assert.areEqual('address_line2',
+            mappingsByTarget.get('Address_Line_2__c').jsonPath);
+
+        Assert.areEqual('postcode',
+            mappingsByTarget.get('Postcode__c').jsonPath);
+
+    }
     
 }
