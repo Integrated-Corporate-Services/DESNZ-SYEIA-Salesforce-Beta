@@ -80,6 +80,50 @@ public with sharing class CaseTriggerHelper {
     public void processBeforeUpdate() {
         // No processing needed before update
     }
+
+    private without sharing class SystemModeDml {
+        void updatePayments(List<Payment__c> payments) {
+            update payments;
+        }
+    }    
+
+    @TestVisible
+    private static void markBacsPaymentsPaid(List<Case__c> applications) {
+        // Applications (Cases) that have a Payment Date and a linked Payment
+        Set<Id> paymentIds = new Set<Id>();
+        for (Case__c app : applications) {
+            if (app.Payment_Date__c != null && app.Payment__c != null) {
+                paymentIds.add(app.Payment__c);
+            }
+        }
+    
+        System.debug(LoggingLevel.DEBUG,
+            'Raghu BACS Payment - markBacsPaymentsPaid: ' + paymentIds + ' paymentIds received');
+    
+        if (paymentIds.isEmpty()) {
+            return;
+        }
+    
+        // Payment__r isn't populated in triggers, so query the linked Payments
+        List<Payment__c> toUpdate = new List<Payment__c>();
+        for (Payment__c p : [
+                SELECT Id, Payment_Method__c, Status__c
+                FROM Payment__c
+                WHERE Id IN :paymentIds]) {
+            if ('BACS'.equalsIgnoreCase(p.Payment_Method__c)
+                    && p.Status__c != 'PAID') {
+                p.Status__c = 'PAID';
+                toUpdate.add(p);
+            }
+        }
+    
+        System.debug(LoggingLevel.DEBUG,
+            'Raghu BACS Payment - payments to mark PAID: ' + toUpdate.size());
+    
+        if (!toUpdate.isEmpty()) {
+            new SystemModeDml().updatePayments(toUpdate);
+        }
+    }   
     
     public void processBeforeDelete() {
         // No processing needed before delete
@@ -107,57 +151,60 @@ public with sharing class CaseTriggerHelper {
             Utilities.logMethodExit('CaseTriggerHelper.processAfterInsert');
             return;
         }
+ 
+        // Mark linked BACS payments PAID when the Case has a Payment Date
+        markBacsPaymentsPaid(applications);          // <-- here        
         
          System.debug(LoggingLevel.INFO, 'updateStatusCallout started');
         //Update Application Satatus Callout
         updateStatusCallout(applications, applicationsMap);
         
+       
     }
-    
+
     @TestVisible
-    private void updateStatusCallout(List<Case__c> applications,  Map<Id, SObject> applicationsMap){
-
+    private void updateStatusCallout(List<Case__c> applications, Map<Id, SObject> applicationsMap) {
+    
         Utilities.logMethodEntry('CaseTriggerHelper.updateStatusCallout');
-
-        // Filter records: exclude already processed and currently processing
-        List<Id> applicationIds = new List<Id>();
-        
+    
+        // Collect changed records with their OLD status (applicationsMap = Trigger.oldMap)
+        Map<Id, String> previousStatusById = new Map<Id, String>();
+    
         for (Case__c app : applications) {
-            if(app.Status__c != ((Case__c)applicationsMap.get(app.Id)).Status__c){                
-                applicationIds.add(app.Id);
+            Case__c oldApp = (Case__c) applicationsMap.get(app.Id);
+            if (app.Status__c != oldApp.Status__c) {
+                previousStatusById.put(app.Id, oldApp.Status__c);
             }
         }
-        
-        Integer count = 0;
+    
+        if (previousStatusById.isEmpty()) {
+            return;
+        }
+    
+        Integer chunkSize = 90; // 1 token callout + 90 status callouts stays under the 100-callout limit
         List<Id> chunk = new List<Id>();
-        
-        for (Id recId : applicationIds) {
-            
+        Map<Id, String> chunkPrevious = new Map<Id, String>();
+    
+        for (Id recId : previousStatusById.keySet()) {
+    
             chunk.add(recId);
-            count++;
-            
-            if (count == 100) {
-                
-                System.debug(LoggingLevel.INFO, 'chunk size 100');
-                System.debug(LoggingLevel.INFO, 'Started enqueueJob Application_StatusUpdateQueueable');
-                
-                System.enqueueJob(new Application_StatusUpdateQueueable(chunk));
+            chunkPrevious.put(recId, previousStatusById.get(recId));
+    
+            if (chunk.size() == chunkSize) {
+                System.debug(LoggingLevel.INFO, 'Started enqueueJob Application_StatusUpdateQueueable (full chunk)');
+                System.enqueueJob(new Application_StatusUpdateQueueable(chunk, chunkPrevious));
                 chunk = new List<Id>();
-                count = 0;
+                chunkPrevious = new Map<Id, String>();
             }
         }
-        
-        System.debug(LoggingLevel.INFO, chunk.size());
-
+    
         // enqueue remaining records
-        if (chunk.size() > 0) {
-                System.debug(LoggingLevel.INFO, 'chunk size > 0');
-                System.debug(LoggingLevel.INFO, 'Started enqueueJob Application_StatusUpdateQueueable');
+        if (!chunk.isEmpty()) {
+            System.debug(LoggingLevel.INFO, 'Started enqueueJob Application_StatusUpdateQueueable (remaining ' + chunk.size() + ')');
             Logger.info('Started enqueueJob Application_StatusUpdateQueueable for remaining records');
             Logger.saveLog();
-            System.enqueueJob(new Application_StatusUpdateQueueable(chunk));
+            System.enqueueJob(new Application_StatusUpdateQueueable(chunk, chunkPrevious));
         }
-        
     }
     
 }

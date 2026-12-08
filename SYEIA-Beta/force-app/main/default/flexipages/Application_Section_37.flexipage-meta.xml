@@ -176,6 +176,10 @@
                     </valueList>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
+                    <name>hideChatterActions</name>
+                    <value>true</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
                     <name>numVisibleActions</name>
                     <value>5</value>
                 </componentInstanceProperties>
@@ -1342,54 +1346,46 @@
     <flexiPageRegions>
         <itemInstances>
             <fieldInstance>
-                <fieldItem>Record.Payment__r.Invoice_Reference__c</fieldItem>
-                <identifier>RecordPayment_rInvoice_Reference_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Payment__r.Description__c</fieldItem>
-                <identifier>RecordPayment_rDescription_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Payment__r.Status__c</fieldItem>
-                <identifier>RecordPayment_rStatus_cField</identifier>
-            </fieldInstance>
-        </itemInstances> 
-        <itemInstances>
-            <fieldInstance>
                 <fieldItem>Record.Payment__r.Payment_Method__c</fieldItem>
                 <identifier>RecordPayment_rPayment_Method_cField</identifier>
             </fieldInstance>
-        </itemInstances>               
-        <name>Facet-u8aw0tgjfd9</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <componentInstance>
-                <componentName>flexipage:blankSpace</componentName>
-                <identifier>flexipage_blankSpace</identifier>
-            </componentInstance>
         </itemInstances>
         <itemInstances>
             <fieldInstance>
-                <fieldItem>Record.Payment__r.Quantity__c</fieldItem>
-                <identifier>RecordPayment_rQuantity_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Payment__r.Subtotal__c</fieldItem>
-                <identifier>RecordPayment_rSubtotal_cField</identifier>
+                <fieldItem>Record.Payment__r.Transaction_Number__c</fieldItem>
+                <identifier>RecordPayment_rTransaction_Number_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>
             <fieldInstance>
                 <fieldItem>Record.Payment__r.Total_Amount__c</fieldItem>
                 <identifier>RecordPayment_rTotal_Amount_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <name>Facet-u8aw0tgjfd9</name>
+        <type>Facet</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Payment_Date__c</fieldItem>
+                <identifier>RecordPayment_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldItem>Record.Payment__r.Invoice_url__c</fieldItem>
+                <identifier>RecordPayment_rInvoice_url_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldItem>Record.Payment__r.Status__c</fieldItem>
+                <identifier>RecordPayment_rStatus_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-fuc85t22wl</name>
@@ -2009,80 +2005,6 @@
     </flexiPageRegions>
     <flexiPageRegions>
         <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Type_of_Information_Requested__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rType_of_Information_Requested_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Additional_Information_Required__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rAdditional_Information_Required_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Comment_From_Applicant__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rComment_From_Applicant_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-6233ac92-c56c-49ac-bcb0-2716e86af170</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Date_Information_was_Requested__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rDate_Information_was_Requested_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Date_Information_was_Received__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rDate_Information_was_Received_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Further_Information_Requested_Deadline__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rFurther_Information_Requested_Deadline_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldItem>Record.Latest_Further_Information_Requested__r.Date_Further_Info_Request_Resolved__c</fieldItem>
-                <identifier>RecordLatest_Further_Information_Requested_rDate_Further_Info_Request_Resolved_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-386a372f-04db-431a-921c-598900ac2af2</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>body</name>
-                    <value>Facet-6233ac92-c56c-49ac-bcb0-2716e86af170</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column30</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>body</name>
-                    <value>Facet-386a372f-04db-431a-921c-598900ac2af2</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:column</componentName>
-                <identifier>flexipage_column31</identifier>
-            </componentInstance>
-        </itemInstances>
-        <name>Facet-b625fcd0-a1f7-4a8d-be4c-df8cf78f5d97</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>
                     <name>flowArguments</name>
@@ -2177,30 +2099,6 @@
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
                 <identifier>flexipage_fieldSection15</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>columns</name>
-                    <value>Facet-b625fcd0-a1f7-4a8d-be4c-df8cf78f5d97</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>horizontalAlignment</name>
-                    <value>false</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>label</name>
-                    <value>Latest Further Information Requested</value>
-                </componentInstanceProperties>
-                <componentName>flexipage:fieldSection</componentName>
-                <identifier>flexipage_fieldSection16</identifier>
-                <visibilityRule>
-                    <criteria>
-                        <leftValue>{!Record.Latest_Further_Information_Requested__r.Name}</leftValue>
-                        <operator>NE</operator>
-                    </criteria>
-                </visibilityRule>
             </componentInstance>
         </itemInstances>
         <name>Facet-zlfxsja782f</name>
@@ -2449,6 +2347,12 @@
                 </componentInstanceProperties>
                 <componentName>lst:dynamicRelatedList</componentName>
                 <identifier>lst_dynamicRelatedList2</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentName>routePointGroupedList</componentName>
+                <identifier>c_routePointGroupedList</identifier>
             </componentInstance>
         </itemInstances>
         <itemInstances>
