@@ -193,6 +193,7 @@
     <tabs>Case_Management_Dashboard</tabs>
     <tabs>Case_Management_Dashboard_TL</tabs>
     <tabs>Case_Management_Dashboard_NWL</tabs>
+    <tabs>Case_Management_Dashboard1</tabs>
     <tabs>standard-report</tabs>
     <tabs>standard-Dashboard</tabs>
     <uiType>Lightning</uiType>
@@ -200,6 +201,9 @@
     <workspaceConfig>
         <mappings>
             <tab>Case_Management_Dashboard</tab>
+        </mappings>
+        <mappings>
+            <tab>Case_Management_Dashboard1</tab>
         </mappings>
         <mappings>
             <tab>Case_Management_Dashboard_NWL</tab>
