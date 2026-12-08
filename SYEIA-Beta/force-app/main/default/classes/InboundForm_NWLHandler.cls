@@ -29,6 +29,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             normalizeInstalledAssets(records);
             enrichInstalledAssets(parser, records);
             normalizeLandLocation(records);
+			removeEmptyCaseNotes(records);
             InboundForm_Processor.applyPaymentRules(parser, records);
         } catch (Exception e) {
             Logger.error('Error in NWL afterBuild: ' + e.getMessage());
@@ -42,7 +43,147 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
         // No-op for NWL.
     }
 
-    public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
+     public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
+        try {
+            Case__c caseToUpdate = new Case__c(Id = primaryCaseId);
+            Boolean shouldUpdate = false;
+            List<Party__c> partiesToUpdate = new List<Party__c>();
+
+            // Saved Case values (reliable 'Yes' / 'No')
+            Case__c savedCase = [
+                SELECT Id, Is_Objector_also_Landowner__c, Does_Objector_Have_Representative__c
+                FROM Case__c
+                WHERE Id = :primaryCaseId
+                LIMIT 1
+            ];
+
+            // ---------- DNO ----------
+            Id applicantOrgId = getApplicantOrganisationId(primaryCaseId, insertedRecords);
+            if (applicantOrgId != null) {
+                caseToUpdate.DNO__c = applicantOrgId;
+                shouldUpdate = true;
+            }
+
+            // ---------- Payment / Land ----------
+            Id paymentId = getFirstRecordId(insertedRecords, 'Payment__c');
+            if (paymentId != null) {
+                caseToUpdate.Payment__c = paymentId;
+                shouldUpdate = true;
+            }
+
+            Id relatedLandId = getFirstRecordId(insertedRecords, 'Land__c');
+            if (relatedLandId != null) {
+                caseToUpdate.Related_Land__c = relatedLandId;
+                shouldUpdate = true;
+            }
+
+            // ---------- Objector ----------
+            Party__c objector = findParty(primaryCaseId, insertedRecords, 'Objector', 'NWL_OBJECTOR');
+            if (objector != null) {
+                caseToUpdate.Objector__c = objector.Id;
+                shouldUpdate = true;
+            }
+
+            // ---------- Representative -> Case__c.Representative__c ----------
+            Party__c representative = findParty(
+                primaryCaseId, insertedRecords, 'Representative', 'NWL_REPRESENTATIVE');
+            String hasRep = savedCase.Does_Objector_Have_Representative__c;
+
+            if (representative != null) {
+                caseToUpdate.Representative__c = representative.Id;
+                shouldUpdate = true;
+
+                // No separate representative: the objector represents themselves
+                if (hasRep == 'No' && objector != null) {
+                    copyPartyDetails(objector, representative);
+                    partiesToUpdate.add(representative);
+                }
+            } else if (hasRep == 'No' && objector != null) {
+                // No representative Party sent: point at the objector
+                caseToUpdate.Representative__c = objector.Id;
+                shouldUpdate = true;
+            } else {
+                Logger.warn('NWL: no representative Party found for case ' + primaryCaseId
+                    + ' (Does_Objector_Have_Representative__c = ' + hasRep + ')');
+            }
+
+            // ---------- Landowner -> Case__c.Landowner__c ----------
+            Party__c landowner = findParty(primaryCaseId, insertedRecords, 'Landowner', 'NWL_LANDOWNER');
+            String objectorIsLandowner = savedCase.Is_Objector_also_Landowner__c;
+
+            if (landowner != null) {
+                caseToUpdate.Landowner__c = landowner.Id;
+                shouldUpdate = true;
+
+                if (objectorIsLandowner == 'Yes' && objector != null) {
+                    copyPartyDetails(objector, landowner);
+                    partiesToUpdate.add(landowner);
+                }
+            } else if (objectorIsLandowner == 'Yes' && objector != null) {
+                // No landowner Party sent: point at the objector
+                caseToUpdate.Landowner__c = objector.Id;
+                shouldUpdate = true;
+            }
+
+            linkApplicantContactToApplicant(primaryCaseId);
+            linkLandToSiteAddress(insertedRecords);
+
+            try {
+                if (shouldUpdate) {
+                    update caseToUpdate;
+                }
+                if (!partiesToUpdate.isEmpty()) {
+                    update partiesToUpdate;
+                }
+            } catch (Exception e) {
+                Logger.error('Error updating NWL case lookups: ' + e.getMessage());
+                Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
+                Logger.saveLog();
+            }
+        } catch (Exception e) {
+            Logger.error('Unexpected error in NWL afterAllInserts: ' + e.getMessage());
+            Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
+            Logger.saveLog();
+        }
+    }    
+
+    /**
+     * Finds a Party in the inserted records; falls back to the database
+     * so the lookup still works if the record isn't in the map.
+     */
+    private static Party__c findParty(
+            Id primaryCaseId,
+            Map<String, List<SObject>> insertedRecords,
+            String partyType,
+            String applicationPartyId) {
+
+        Party__c party = getPartyByTypeAndApplicationPartyId(
+            insertedRecords, partyType, applicationPartyId);
+        if (party != null) {
+            return party;
+        }
+
+        List<Party__c> parties = [
+            SELECT Id, Name, Salutation__c, Phone__c, Email__c, Organisation__c
+            FROM Party__c
+            WHERE Case__c = :primaryCaseId
+              AND Party_Type__c = :partyType
+              AND Application_Party_Id__c = :applicationPartyId
+            ORDER BY CreatedDate DESC
+            LIMIT 1
+        ];
+        return parties.isEmpty() ? null : parties[0];
+    }
+
+    private static void copyPartyDetails(Party__c source, Party__c target) {
+        target.Name            = source.Name;
+        target.Salutation__c   = source.Salutation__c;
+        target.Phone__c        = source.Phone__c;
+        target.Email__c        = source.Email__c;
+        target.Organisation__c = source.Organisation__c;
+    }
+    
+  /*  public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
         try {
             Case__c caseToUpdate = new Case__c(Id = primaryCaseId);
             
@@ -202,7 +343,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
                 return;
             }*/
 
-            try {
+/*            try {
                 if (shouldUpdate) {
                 	update caseToUpdate;
             	}
@@ -224,7 +365,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
             Logger.saveLog();
         }
-    }
+    } */
 
     private static void normalizeApplicationType(Case__c caseRecord) {
         if (!String.isBlank(caseRecord.Application_Type__c)) {
@@ -724,4 +865,24 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             Logger.saveLog();
         }
     }
+    
+    /**
+     * Drops migration Case Notes with no comment, so payloads where
+     * salesforceMigration.salesforce_notes is null don't create empty notes.
+     */
+    
+    @TestVisible
+    private static void removeEmptyCaseNotes(Map<String, List<SObject>> records) {
+        if (!records.containsKey('Case_Note__c')) {
+            return;
+        }
+
+        List<SObject> notes = records.get('Case_Note__c');
+        for (Integer i = notes.size() - 1; i >= 0; i--) {
+            Case_Note__c note = (Case_Note__c) notes[i];
+            if (String.isBlank(note.Comment__c)) {
+                notes.remove(i);
+            }
+        }
+    }    
 }

@@ -32,6 +32,15 @@ private class InboundForm_ProfileUpdateNotifierTest {
     }
 
     private static Case__c createApplication(String reference, String caseType, String status) {
+        return createApplication(reference, caseType, status, 'test agency', null);
+    }
+
+    /**
+     * @param organisationName      applicant organisation (Case.DNO__c party) name
+     * @param applicationPartyId    its Application_Party_Id__c - the portal organisationId on S37
+     */
+    private static Case__c createApplication(
+            String reference, String caseType, String status, String organisationName, String applicationPartyId) {
         CaseTriggerHelper.disableProcessing();
         Case__c application = new Case__c(Name = reference, Case_Type__c = caseType, Status__c = status);
         insert application;
@@ -50,10 +59,11 @@ private class InboundForm_ProfileUpdateNotifierTest {
         Party__c organisation = new Party__c(
             RecordTypeId = ORGANISATION_RT,
             Case__c = application.Id,
-            Name = 'test agency',
+            Name = organisationName,
             Email__c = EMAIL,
             Party_Type__c = 'DNO',
-            Representative__c = contact.Id
+            Representative__c = contact.Id,
+            Application_Party_Id__c = applicationPartyId
         );
         insert organisation;
 
@@ -87,9 +97,18 @@ private class InboundForm_ProfileUpdateNotifierTest {
     }
 
     private static String lastNameUpdateJson(String newLast) {
+        return lastNameUpdateJson(newLast, null);
+    }
+
+    private static String lastNameUpdateJson(String newLast, String organisationId) {
         return '{"email":"' + EMAIL + '","source":"ApplicantPortal","eventType":"PROFILE_UPDATE",'
             + '"changes":{"lastName":{"newValue":"' + newLast + '","oldValue":"Kumar"}},'
+            + (organisationId == null ? '' : '"organisationId":"' + organisationId + '",')
             + '"changedFields":["lastName"],"personalIdentifier":"' + PERSONAL_ID + '"}';
+    }
+
+    private static String organisationInBody(Messaging.SingleEmailMessage email) {
+        return email.getPlainTextBody().substringAfter(' for ').substringBefore(' has changed');
     }
 
     private static Map<Id, InboundForm_Processor.ProcessingResult> process(List<String> payloads) {
@@ -200,6 +219,86 @@ private class InboundForm_ProfileUpdateNotifierTest {
         });
 
         Assert.areEqual(2, emails().size(), 'Each profile update notifies once');
+    }
+
+    // ========================================================================
+    // AC4 - only the organisation the applicant belongs to is named
+    // ========================================================================
+
+    private static final String NGET_ID = '33333333-3333-3333-3333-333333333333';
+    private static final String NGET = 'National Grid Electricity Transmission';
+
+    /**
+     * Mirrors QA: the contact also appears on cases of other applicant organisations
+     * (setup: two 'test agency' NWL cases; here DESNZ and NGET S37 cases).
+     */
+    private static void createCasesForSeveralOrganisations() {
+        Case__c desnz = createApplication('S3700001', 'Section 37', 'Under Review', 'DESNZ', 'some-other-org-id');
+        Case__c nget = createApplication('S3700002', 'Section 37', 'Application Received', NGET, NGET_ID);
+        // Oldest to newest: setup 'test agency' cases, NGET, DESNZ - so NGET is never the most recent
+        // and only the organisationId match can pick it
+        for (Case__c setupCase : [SELECT Id FROM Case__c WHERE Id NOT IN (:desnz.Id, :nget.Id)]) {
+            Test.setCreatedDate(setupCase.Id, Datetime.now().addDays(-60));
+        }
+        Test.setCreatedDate(nget.Id, Datetime.now().addDays(-30));
+        Test.setCreatedDate(desnz.Id, Datetime.now().addDays(-1));
+    }
+
+    @IsTest
+    static void testOrganisationId_NamesOnlyTheApplicantsOrganisation() {
+        useTestTeams();
+        createCasesForSeveralOrganisations();
+
+        processSingle(lastNameUpdateJson('Kumar AG', NGET_ID));
+
+        Assert.areEqual(2, emails().size(), 'One email per team (NWL and S37)');
+        for (Messaging.SingleEmailMessage email : emails()) {
+            Assert.areEqual(NGET, organisationInBody(email),
+                'Every team email names only the organisation matching the payload organisationId: '
+                    + email.getPlainTextBody());
+        }
+    }
+
+    @IsTest
+    static void testNoOrganisationId_UsesMostRecentCaseOrganisationOnly() {
+        useTestTeams();
+        createCasesForSeveralOrganisations(); // DESNZ case is the most recent
+
+        processSingle(lastNameUpdateJson('Kumar AG'));
+
+        for (Messaging.SingleEmailMessage email : emails()) {
+            Assert.areEqual('DESNZ', organisationInBody(email),
+                'Without organisationId, the most recent open case\'s organisation is named, never a list');
+        }
+    }
+
+    @IsTest
+    static void testUnknownOrganisationId_FallsBackToMostRecentCase() {
+        useTestTeams();
+        createCasesForSeveralOrganisations();
+
+        processSingle(lastNameUpdateJson('Kumar AG', 'not-a-known-organisation'));
+
+        for (Messaging.SingleEmailMessage email : emails()) {
+            Assert.areEqual('DESNZ', organisationInBody(email));
+        }
+    }
+
+    @IsTest
+    static void testOrganisationName_LastResortFallbacks() {
+        Party__c organisation = (Party__c) JSON.deserialize(
+            '{"attributes":{"type":"Party__c"},"Name":"Fallback Org",'
+                + '"RecordType":{"attributes":{"type":"RecordType"},"DeveloperName":"Organisation"}}',
+            Party__c.class);
+        InboundForm_ProfileUpdateNotifier.Notification withOrg = new InboundForm_ProfileUpdateNotifier.Notification(
+            new InboundForm_Processor.ProcessingResult(null), new List<Party__c>{ organisation });
+        InboundForm_ProfileUpdateNotifier.Notification withNothing = new InboundForm_ProfileUpdateNotifier.Notification(
+            new InboundForm_Processor.ProcessingResult(null), new List<Party__c>());
+
+        Assert.areEqual('Fallback Org', InboundForm_ProfileUpdateNotifier.organisationName(
+            withOrg, new List<Case__c>(), new Map<String, String>()));
+        Assert.areEqual('their organisation', InboundForm_ProfileUpdateNotifier.organisationName(
+            withNothing, new List<Case__c>(), new Map<String, String>()));
     }
 
     // ========================================================================
