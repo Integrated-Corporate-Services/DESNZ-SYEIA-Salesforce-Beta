@@ -47,6 +47,51 @@ private class InboundForm_CPOHandlerTest {
         return getCpoJson('request-meeting');
     }
 
+    /**
+     * The pre-submission (DRAFT) payload, shaped as the Applicant Portal sends
+     * it. It carries the same desnzRef as the SUBMITTED payload above, which is
+     * what ties the two together, and differs from it in every way that matters
+     * to the mapping: the organisation is in organisationName rather than
+     * applicantName, the contact and its address are nested under "contact"
+     * with line1/townCity rather than addressLine1/city, and the meeting answer
+     * is a sentence rather than a kebab-case token.
+     */
+    private static String getDraftJson() {
+        return getDraftJson('Yes, I’ve had this meeting');
+    }
+
+    private static String getDraftJson(String meetingAnswer) {
+        return '{' +
+            '"status": "DRAFT",' +
+            '"eventId": "c6b24921-53c0-4c08-920c-9f6127ed96c1",' +
+            '"desnzRef": "' + DESNZ_REF + '",' +
+            '"formType": "CPO",' +
+            '"sections": {' +
+              '"applicantDetails": {' +
+                '"email": null,' +
+                '"phone": null,' +
+                '"address": {"line1": null, "line2": null, "county": null,' +
+                  '"postcode": null, "townCity": null},' +
+                '"contact": {' +
+                  '"name": "Vinoth Durairaj",' +
+                  '"email": "vinoth.d@example.gov.uk",' +
+                  '"phone": null,' +
+                  '"address": {"line1": "Address Line 1", "line2": "Address Line 2",' +
+                    '"county": null, "postcode": "CV24ZT", "townCity": "Coventry"}},' +
+                '"applicantName": null,' +
+                '"organisationId": "33333333-3333-3333-3333-333333333333",' +
+                '"organisationName": "National Grid Electricity Transmission",' +
+                '"additionalContacts": ["legal@example.gov.uk"],' +
+                '"contactDetailsConfirmed": true},' +
+              '"preSubmissionMeeting": {"answer": "' + meetingAnswer + '",' +
+                '"reason": null, "requested": false}},' +
+            '"eventType": "CPO_PRE_SUBMISSION_MEETING_COMPLETED",' +
+            '"occurredAt": "2026-12-10T09:59:13.488Z",' +
+            '"applicationId": "' + APPLICATION_ID + '",' +
+            '"correlationId": "fd4c7262-840e-47b5-9f1c-5fcf87244589"' +
+        '}';
+    }
+
     private static String getCpoJson(String meetingAnswer) {
         String answerJson = meetingAnswer == null
             ? 'null'
@@ -195,6 +240,44 @@ private class InboundForm_CPOHandlerTest {
         return results.values()[0];
     }
 
+    /**
+     * Run two payloads for the same application one after the other, the way
+     * they arrive in life.
+     */
+    private static void processSequentially(String firstPayload, String secondPayload) {
+        Inbound_Request__c first = new Inbound_Request__c(
+            Payload__c = firstPayload,
+            Status__c = 'Received'
+        );
+        Inbound_Request__c second = new Inbound_Request__c(
+            Payload__c = secondPayload,
+            Status__c = 'Received'
+        );
+
+        InboundRequestTriggerHelper.disableProcessing();
+        insert new List<Inbound_Request__c>{ first, second };
+        InboundRequestTriggerHelper.enableProcessing();
+
+        InboundForm_Processor.clearAllCaches();
+        InboundForm_ConfigRegistry.clearCache();
+
+        Test.setMock(HttpCalloutMock.class, new MockHttpResponseGenerator());
+
+        Test.startTest();
+        InboundForm_Processor.processRequests(new List<Inbound_Request__c>{ first });
+        InboundForm_Processor.processRequests(new List<Inbound_Request__c>{ second });
+        Test.stopTest();
+    }
+
+    private static List<Case__c> getAllCpoCases() {
+        return [
+            SELECT Id, Name, Status__c, DNO_Name__c, Applicant_Reference__c,
+                   Pre_Application_Meeting_Status__c, Pre_Application_Date__c
+            FROM Case__c
+            WHERE Name = :DESNZ_REF
+        ];
+    }
+
     private static Case__c getCpoCase() {
         return [
             SELECT Id, Name, AWS_Application_Id__c, Case_Type__c, Status__c,
@@ -293,13 +376,13 @@ private class InboundForm_CPOHandlerTest {
     // ========================================================================
 
     @IsTest
-    static void usesPreApplicationStatusWhenMeetingRequested() {
-        process(getCpoJson('request-meeting'));
+    static void usesPreApplicationStatusForDraftPayload() {
+        process(getDraftJson());
 
         Assert.areEqual(
             'Pre-application',
             getCpoCase().Status__c,
-            'A requested pre-submission meeting should start the case at Pre-application'
+            'A DRAFT payload should start the case at Pre-application'
         );
     }
 
@@ -311,6 +394,23 @@ private class InboundForm_CPOHandlerTest {
             'Application Received',
             getCpoCase().Status__c,
             'With no meeting the case should start at Application Received'
+        );
+    }
+
+    /**
+     * The status comes from the payload's own "status", not from the meeting
+     * answer. A live submission routinely reports that the applicant had a
+     * pre-submission meeting - the real CPO00139 payload does - and that must
+     * not open the case at Pre-application.
+     */
+    @IsTest
+    static void submittedPayloadIsApplicationReceivedEvenAfterAMeeting() {
+        process(getCpoJson('had-meeting'));
+
+        Assert.areEqual(
+            'Application Received',
+            getCpoCase().Status__c,
+            'A SUBMITTED payload is a live application whatever the meeting answer says'
         );
     }
 
@@ -770,6 +870,251 @@ private class InboundForm_CPOHandlerTest {
             0,
             [SELECT COUNT() FROM CPO_Newspaper_Publication_Document__c],
             'No documents should be created from an empty sections object'
+        );
+    }
+
+    // ========================================================================
+    // TWO PAYLOADS, ONE CASE
+    //
+    // A CPO application arrives twice: a DRAFT at pre-submission and a
+    // SUBMITTED one later. Both carry the same desnzRef and both must land on
+    // a single Case, in whichever order they turn up.
+    // ========================================================================
+
+    @IsTest
+    static void draftThenSubmittedProducesOneCase() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Assert.areEqual(
+            1,
+            getAllCpoCases().size(),
+            'The two payloads for one application should produce a single Case'
+        );
+    }
+
+    @IsTest
+    static void submittedThenDraftProducesOneCase() {
+        processSequentially(getCpoJson('had-meeting'), getDraftJson());
+
+        Assert.areEqual(
+            1,
+            getAllCpoCases().size(),
+            'Payload order should not matter - still one Case'
+        );
+    }
+
+    @IsTest
+    static void submissionAdvancesTheCaseOffPreApplication() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Assert.areEqual(
+            'Application Received',
+            getAllCpoCases()[0].Status__c,
+            'The submission should move the case on from Pre-application'
+        );
+    }
+
+    @IsTest
+    static void lateDraftDoesNotPullTheStatusBack() {
+        processSequentially(getCpoJson('had-meeting'), getDraftJson());
+
+        Assert.areEqual(
+            'Application Received',
+            getAllCpoCases()[0].Status__c,
+            'A DRAFT arriving after the submission must not regress the status'
+        );
+    }
+
+    @IsTest
+    static void secondPayloadDoesNotDuplicateChildRecords() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Id caseId = getAllCpoCases()[0].Id;
+
+        Assert.areEqual(
+            2,
+            [SELECT COUNT() FROM Party__c WHERE Case__c = :caseId],
+            'Only the applicant organisation and its contact should exist'
+        );
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM CPO_Pre_Submission_Meeting__c WHERE Case__c = :caseId],
+            'The pre-submission meeting should not be created twice'
+        );
+    }
+
+    /**
+     * Neither payload is a superset of the other, so the second one has
+     * something to add. It may only write where the field is empty.
+     */
+    @IsTest
+    static void submissionFillsBlanksLeftByTheDraft() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Id caseId = getAllCpoCases()[0].Id;
+
+        Party__c organisation = [
+            SELECT Id, Name, Email__c
+            FROM Party__c
+            WHERE Case__c = :caseId
+              AND Application_Party_Id__c = :InboundForm_CPOConfig.ORGANISATION_LINK_KEY
+            LIMIT 1
+        ];
+
+        Assert.areEqual(
+            'National Grid Electricity Transmission',
+            organisation.Name,
+            'The organisation named by the draft should be kept'
+        );
+        Assert.isNotNull(
+            organisation.Email__c,
+            'The submission carries an applicant email the draft did not, so it should be filled in'
+        );
+    }
+
+    @IsTest
+    static void submissionDoesNotOverwriteWhatTheDraftAlreadySet() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Id caseId = getAllCpoCases()[0].Id;
+
+        Party__c contact = [
+            SELECT Id, Name
+            FROM Party__c
+            WHERE Case__c = :caseId
+              AND Application_Party_Id__c = :InboundForm_CPOConfig.CONTACT_LINK_KEY
+            LIMIT 1
+        ];
+
+        Assert.areEqual(
+            'Vinoth Durairaj',
+            contact.Name,
+            'The contact name recorded from the draft should survive the submission'
+        );
+    }
+
+    /**
+     * The draft brings nothing but applicant and meeting details. Everything
+     * else on the application still has to be created when the submission
+     * arrives, so the skip-on-merge rule must not swallow those collections.
+     */
+    @IsTest
+    static void submissionStillCreatesTheApplicationDetail() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Id caseId = getAllCpoCases()[0].Id;
+
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM CPO_Order_Details__c WHERE Case__c = :caseId],
+            'Order details arrive with the submission and should be created on the merge'
+        );
+        Assert.areEqual(
+            1,
+            [SELECT COUNT() FROM CPO_Record_Notices__c WHERE Case__c = :caseId],
+            'Record notices should be created on the merge'
+        );
+        Assert.isTrue(
+            [SELECT COUNT() FROM CPO_Newspaper_Publication_Document__c
+             WHERE Case__c = :caseId] > 0,
+            'The submission documents should be created on the merge'
+        );
+    }
+
+    @IsTest
+    static void draftRecordsThePreApplicationDetailOnTheCase() {
+        process(getDraftJson());
+
+        Case__c cpoCase = getAllCpoCases()[0];
+
+        Assert.areEqual(
+            'Had Meeting',
+            cpoCase.Pre_Application_Meeting_Status__c,
+            'The meeting answer should be recorded on the case'
+        );
+        Assert.areEqual(
+            Date.newInstance(2026, 12, 10),
+            cpoCase.Pre_Application_Date__c,
+            'The pre-application date should come from occurredAt'
+        );
+    }
+
+    /**
+     * The draft words the answer as a sentence with a curly apostrophe, the
+     * submission as a kebab-case token. Both mean the same thing.
+     */
+    @IsTest
+    static void understandsTheSentenceFormOfTheMeetingAnswer() {
+        process(getDraftJson());
+
+        Assert.areEqual(
+            'Had Meeting',
+            [SELECT Answer__c FROM CPO_Pre_Submission_Meeting__c LIMIT 1].Answer__c,
+            '"Yes, I had this meeting" should translate to Had Meeting'
+        );
+    }
+
+    @IsTest
+    static void draftCreatesTheContactFromTheNestedShape() {
+        process(getDraftJson());
+
+        Id caseId = getAllCpoCases()[0].Id;
+
+        Party__c contact = [
+            SELECT Id, Name, Email__c
+            FROM Party__c
+            WHERE Case__c = :caseId
+              AND Application_Party_Id__c = :InboundForm_CPOConfig.CONTACT_LINK_KEY
+            LIMIT 1
+        ];
+
+        Assert.areEqual('Vinoth Durairaj', contact.Name,
+            'The contact name is nested under contact on the draft payload');
+        Assert.areEqual('vinoth.d@example.gov.uk', contact.Email__c,
+            'The contact email is nested under contact on the draft payload');
+    }
+
+    @IsTest
+    static void draftCreatesTheAddressFromTheNestedShape() {
+        process(getDraftJson());
+
+        Address__c address = [
+            SELECT Id, Address_Line1__c, Town_City__c, Postcode__c
+            FROM Address__c
+            LIMIT 1
+        ];
+
+        Assert.areEqual('Address Line 1', address.Address_Line1__c,
+            'line1 on the draft payload maps to Address_Line1__c');
+        Assert.areEqual('Coventry', address.Town_City__c,
+            'townCity on the draft payload maps to Town_City__c');
+        Assert.areEqual('CV24ZT', address.Postcode__c, 'The postcode should be mapped');
+    }
+
+    /**
+     * Applicant_Reference__c defaults to "-", so a Case created by the draft
+     * looks populated when nothing was ever supplied. The submission carries
+     * the real operatorRef and should be allowed to put it in.
+     */
+    @IsTest
+    static void submissionFillsAFieldLeftOnItsDefault() {
+        processSequentially(getDraftJson(), getCpoJson('had-meeting'));
+
+        Assert.areEqual(
+            'TestCPO',
+            getAllCpoCases()[0].Applicant_Reference__c,
+            'A field sitting on its default value should still be fillable'
+        );
+    }
+
+    @IsTest
+    static void draftNamesTheApplicantOrganisationOnTheCase() {
+        process(getDraftJson());
+
+        Assert.areEqual(
+            'National Grid Electricity Transmission',
+            getAllCpoCases()[0].DNO_Name__c,
+            'organisationName on the draft payload should name the applicant'
         );
     }
 }
