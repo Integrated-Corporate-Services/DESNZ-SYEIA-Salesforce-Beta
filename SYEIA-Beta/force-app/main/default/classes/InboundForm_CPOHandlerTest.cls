@@ -272,7 +272,8 @@ private class InboundForm_CPOHandlerTest {
     private static List<Case__c> getAllCpoCases() {
         return [
             SELECT Id, Name, Status__c, DNO_Name__c, Applicant_Reference__c,
-                   Pre_Application_Meeting_Status__c, Pre_Application_Date__c
+                   Pre_Application_Meeting_Status__c, Pre_Application_Date__c,
+                   Date_of_Application__c
             FROM Case__c
             WHERE Name = :DESNZ_REF
         ];
@@ -1036,6 +1037,50 @@ private class InboundForm_CPOHandlerTest {
             Date.newInstance(2026, 12, 10),
             cpoCase.Pre_Application_Date__c,
             'The pre-application date should come from occurredAt'
+        );
+    }
+
+    @IsTest
+    static void submissionRecordsTheApplicationDate() {
+        process(getCpoJson());
+
+        Assert.areEqual(
+            Date.newInstance(2026, 11, 13),
+            getAllCpoCases()[0].Date_of_Application__c,
+            'The application date should come from submittedAt'
+        );
+    }
+
+    /**
+     * A case still at Pre-application has no application date, because no
+     * application has been made yet. The draft carries occurredAt, which is
+     * the meeting date and belongs on Pre_Application_Date__c.
+     */
+    @IsTest
+    static void draftLeavesTheApplicationDateEmpty() {
+        process(getDraftJson());
+
+        Assert.isNull(
+            getAllCpoCases()[0].Date_of_Application__c,
+            'A draft should not set an application date'
+        );
+    }
+
+    @IsTest
+    static void submissionFillsTheApplicationDateOnTheDraftCase() {
+        processSequentially(getDraftJson(), getCpoJson());
+
+        List<Case__c> cases = getAllCpoCases();
+        Assert.areEqual(1, cases.size(), 'Both payloads should share one case');
+        Assert.areEqual(
+            Date.newInstance(2026, 11, 13),
+            cases[0].Date_of_Application__c,
+            'The submission should fill the application date left blank by the draft'
+        );
+        Assert.areEqual(
+            Date.newInstance(2026, 12, 10),
+            cases[0].Pre_Application_Date__c,
+            'The pre-application date from the draft should survive the merge'
         );
     }
 

@@ -70,6 +70,15 @@ public class InboundForm_CPOConfig {
             'Name'
         ));
 
+        // Only the SUBMITTED payload carries submittedAt, which is what this
+        // field means - a Case still at Pre-application has no application
+        // date yet. The DRAFT payload's occurredAt is the meeting date and is
+        // mapped to Pre_Application_Date__c in InboundForm_CPOHandler instead.
+        config.addFieldMapping(InboundForm_MappingConfig.dateField(
+            'submittedAt',
+            'Date_of_Application__c'
+        ));
+
         // ----- Project Overview -----
         config.addFieldMapping(InboundForm_MappingConfig.stringField(
             'sections.projectOverview.projectName',
