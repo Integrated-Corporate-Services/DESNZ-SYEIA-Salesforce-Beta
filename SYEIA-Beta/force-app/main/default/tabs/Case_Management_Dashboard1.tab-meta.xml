@@ -2,6 +2,7 @@
 <CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
     <description>Created by Lightning App Builder</description>
     <flexiPage>Case_Management_Dashboard_CPO</flexiPage>
-    <label>Compulsory Purchase Order</label>
-    <motif>Custom93: Shopping Cart</motif>
+    <icon>SharedDocuments/CPO_Tab_Image1.png</icon>
+    <label>Compulsory purchase order</label>
+    <motif>Custom247: TV Widescreen</motif>
 </CustomTab>

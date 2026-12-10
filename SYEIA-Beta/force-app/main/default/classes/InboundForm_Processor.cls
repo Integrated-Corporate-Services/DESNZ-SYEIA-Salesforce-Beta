@@ -1804,8 +1804,23 @@ public with sharing class InboundForm_Processor {
             }
         }
 
-        if (!allPrimaryRecords.isEmpty()) {
-            Database.SaveResult[] saveResults = Database.insert(allPrimaryRecords, false);
+        // Step 0.5: Where the config declares a match field, recognise payloads
+        // that belong to a primary record already in Salesforce. Those records
+        // are given the existing Id and taken out of the insert, so a second
+        // payload for the same application updates one record rather than
+        // creating another.
+        List<SObject> primaryRecordsToInsert =
+            applyExistingPrimaryMatches(config, allPrimaryRecords, primaryRecordOwners);
+
+        if (!primaryRecordsToInsert.isEmpty()) {
+            List<ProcessingResult> insertOwners = new List<ProcessingResult>();
+            for (Integer i = 0; i < allPrimaryRecords.size(); i++) {
+                if (allPrimaryRecords[i].Id == null) {
+                    insertOwners.add(primaryRecordOwners[i]);
+                }
+            }
+
+            Database.SaveResult[] saveResults = Database.insert(primaryRecordsToInsert, false);
             logDmlErrors(saveResults, config.primaryObject);
 
             for (Integer i = 0; i < saveResults.size(); i++) {
@@ -1813,7 +1828,7 @@ public with sharing class InboundForm_Processor {
                     continue;
                 }
 
-                ProcessingResult owner = primaryRecordOwners[i];
+                ProcessingResult owner = insertOwners[i];
                 owner.addError(
                     'Failed to create ' + config.primaryObject + ' record: ' +
                     formatDmlErrors(saveResults[i].getErrors())
@@ -2126,6 +2141,315 @@ public with sharing class InboundForm_Processor {
         return levels;
     }
     
+    /**
+     * Recognise payloads whose primary record already exists and merge into it
+     * instead of inserting a second one.
+     *
+     * A CPO application, for example, arrives as two payloads - a DRAFT at
+     * pre-submission and a SUBMITTED one later - both carrying the same
+     * desnzRef. Both must land on one Case.
+     *
+     * Only blank fields on the existing record are filled. A later payload
+     * never overwrites a value that is already there, whether it came from an
+     * earlier payload or from a caseworker. The matched Id is written back onto
+     * the in-memory record so every downstream step - the afterPrimaryInsert
+     * hook and all child linking - works against the existing record without
+     * knowing a merge happened.
+     *
+     * Returns the records that still need inserting. Configs with no match
+     * field behave exactly as before.
+     */
+    private static List<SObject> applyExistingPrimaryMatches(
+            InboundForm_MappingConfig.FormTypeConfig config,
+            List<SObject> allPrimaryRecords,
+            List<ProcessingResult> owners) {
+
+        List<SObject> toInsert = new List<SObject>();
+
+        if (String.isBlank(config.matchField) || allPrimaryRecords.isEmpty()) {
+            toInsert.addAll(allPrimaryRecords);
+            return toInsert;
+        }
+
+        try {
+            // Collect the keys this batch is carrying.
+            Set<String> matchKeys = new Set<String>();
+            for (SObject record : allPrimaryRecords) {
+                Object keyValue = record.get(config.matchField);
+                if (keyValue != null && String.isNotBlank(String.valueOf(keyValue))) {
+                    matchKeys.add(String.valueOf(keyValue));
+                }
+            }
+
+            if (matchKeys.isEmpty()) {
+                toInsert.addAll(allPrimaryRecords);
+                return toInsert;
+            }
+
+            // Read back every field this config could write, so we can tell
+            // which ones are already populated.
+            Set<String> mergeableFields = getMergeableFields(config);
+            Map<String, SObject> existingByKey =
+                queryExistingPrimaryRecords(config, matchKeys, mergeableFields);
+
+            if (existingByKey.isEmpty()) {
+                toInsert.addAll(allPrimaryRecords);
+                return toInsert;
+            }
+
+            List<SObject> toUpdate = new List<SObject>();
+
+            for (Integer i = 0; i < allPrimaryRecords.size(); i++) {
+                SObject record = allPrimaryRecords[i];
+                Object keyValue = record.get(config.matchField);
+                String key = keyValue == null ? null : String.valueOf(keyValue);
+
+                SObject existing = String.isBlank(key) ? null : existingByKey.get(key);
+                if (existing == null) {
+                    toInsert.add(record);
+                    continue;
+                }
+
+                SObject merged = buildBlankFillUpdate(
+                    config, record, existing, mergeableFields);
+                if (merged != null) {
+                    toUpdate.add(merged);
+                }
+
+                // Point the in-memory record at the existing row so children
+                // link to it, and tell the handler this was a merge.
+                record.put('Id', existing.Id);
+                owners[i].mergedIntoExisting = true;
+            }
+
+            if (!toUpdate.isEmpty()) {
+                Database.SaveResult[] updateResults = Database.update(toUpdate, false);
+                logDmlErrors(updateResults, config.primaryObject);
+            }
+
+        } catch (Exception e) {
+            // Matching must never lose a payload. Fall back to inserting
+            // everything and let the normal error handling take over.
+            Logger.error('Error matching existing ' + config.primaryObject +
+                ' records: ' + e.getMessage());
+            Logger.setScenario('InboundForm_Processor.applyExistingPrimaryMatches');
+            Logger.saveLog();
+
+            toInsert.clear();
+            for (SObject record : allPrimaryRecords) {
+                if (record.Id == null) {
+                    toInsert.add(record);
+                }
+            }
+        }
+
+        return toInsert;
+    }
+
+    /**
+     * Every field on the primary object this config is able to populate.
+     */
+    private static Set<String> getMergeableFields(
+            InboundForm_MappingConfig.FormTypeConfig config) {
+
+        Set<String> fields = new Set<String>();
+
+        for (InboundForm_MappingConfig.FieldMapping mapping : config.fieldMappings) {
+            if (String.isNotBlank(mapping.targetField)) {
+                fields.add(mapping.targetField);
+            }
+        }
+        if (String.isNotBlank(config.applicationIdField)) {
+            fields.add(config.applicationIdField);
+        }
+        if (String.isNotBlank(config.statusField)) {
+            fields.add(config.statusField);
+        }
+
+        // The match field itself is never rewritten.
+        fields.remove(config.matchField);
+
+        return fields;
+    }
+
+    private static Map<String, SObject> queryExistingPrimaryRecords(
+            InboundForm_MappingConfig.FormTypeConfig config,
+            Set<String> matchKeys,
+            Set<String> mergeableFields) {
+
+        Map<String, SObject> existingByKey = new Map<String, SObject>();
+
+        // Only query fields that actually exist on the object.
+        Map<String, Schema.SObjectField> fieldMap = getFieldMap(config.primaryObject);
+        if (fieldMap == null) {
+            return existingByKey;
+        }
+
+        Set<String> selectFields = new Set<String>{ 'Id', config.matchField };
+        for (String field : mergeableFields) {
+            if (fieldMap.containsKey(field.toLowerCase())) {
+                selectFields.add(field);
+            }
+        }
+
+        String soql =
+            'SELECT ' + String.join(new List<String>(selectFields), ', ') +
+            ' FROM ' + String.escapeSingleQuotes(config.primaryObject) +
+            ' WHERE ' + String.escapeSingleQuotes(config.matchField) + ' IN :matchKeys';
+
+        // Keep the earliest record if a key somehow has more than one, so the
+        // result is stable rather than dependent on query order.
+        soql += ' ORDER BY CreatedDate ASC';
+
+        for (SObject record : Database.query(soql)) {
+            Object keyValue = record.get(config.matchField);
+            if (keyValue == null) {
+                continue;
+            }
+            String key = String.valueOf(keyValue);
+            if (!existingByKey.containsKey(key)) {
+                existingByKey.put(key, record);
+            }
+        }
+
+        return existingByKey;
+    }
+
+    /**
+     * Build an update carrying only the fields the incoming payload can fill
+     * that are blank on the existing record. Returns null when there is
+     * nothing to change.
+     */
+    private static SObject buildBlankFillUpdate(
+            InboundForm_MappingConfig.FormTypeConfig config,
+            SObject incoming,
+            SObject existing,
+            Set<String> mergeableFields) {
+
+        Map<String, Schema.SObjectField> fieldMap = getFieldMap(config.primaryObject);
+        if (fieldMap == null) {
+            return null;
+        }
+
+        SObject mergeRecord = createSObjectInstance(config.primaryObject);
+        if (mergeRecord == null) {
+            return null;
+        }
+        mergeRecord.put('Id', existing.Id);
+
+        Boolean hasChange = false;
+
+        for (String field : mergeableFields) {
+            if (!fieldMap.containsKey(field.toLowerCase())) {
+                continue;
+            }
+
+            Object incomingValue;
+            Object existingValue;
+            try {
+                incomingValue = incoming.get(field);
+                existingValue = existing.get(field);
+            } catch (Exception e) {
+                continue;
+            }
+
+            if (incomingValue == null) {
+                continue;
+            }
+            if (incomingValue instanceof String &&
+                    String.isBlank((String) incomingValue)) {
+                continue;
+            }
+
+            // Already carrying something real - leave it alone.
+            if (!isEffectivelyBlank(existingValue, fieldMap.get(field.toLowerCase()))) {
+                continue;
+            }
+
+            mergeRecord.put(field, incomingValue);
+            hasChange = true;
+        }
+
+        return hasChange ? mergeRecord : null;
+    }
+
+    /**
+     * Whether a field on the existing record still counts as empty.
+     *
+     * Null and blank obviously do. So does a value that is only there because
+     * the field carries a default - Case__c.Applicant_Reference__c defaults to
+     * "-", so a Case created by a payload that had no applicant reference
+     * looks populated when nothing was ever supplied. Treating that as empty
+     * lets a later payload put the real reference in, which is the point of
+     * the merge, while a value a person or an earlier payload actually chose
+     * is still left alone.
+     */
+    private static Boolean isEffectivelyBlank(Object value, Schema.SObjectField field) {
+        if (value == null) {
+            return true;
+        }
+        if (!(value instanceof String)) {
+            return false;
+        }
+
+        String text = (String) value;
+        if (String.isBlank(text)) {
+            return true;
+        }
+
+        String defaultLiteral = getDefaultLiteral(field);
+        return defaultLiteral != null && defaultLiteral == text;
+    }
+
+    private static Map<Schema.SObjectField, String> defaultLiteralCache =
+        new Map<Schema.SObjectField, String>();
+
+    /**
+     * The field's default when it is a plain quoted literal such as '-'.
+     * Anything more involved than that is not second-guessed.
+     */
+    private static String getDefaultLiteral(Schema.SObjectField field) {
+        if (field == null) {
+            return null;
+        }
+        if (defaultLiteralCache.containsKey(field)) {
+            return defaultLiteralCache.get(field);
+        }
+
+        String literal = null;
+        String formula = field.getDescribe().getDefaultValueFormula();
+
+        if (String.isNotBlank(formula)) {
+            String trimmed = formula.trim();
+            if (trimmed.length() >= 2 &&
+                    trimmed.startsWith('\'') && trimmed.endsWith('\'')) {
+                literal = trimmed.substring(1, trimmed.length() - 1);
+            }
+        }
+
+        defaultLiteralCache.put(field, literal);
+        return literal;
+    }
+
+    // Field names are already lower-cased by fields.getMap(), but describe
+    // calls are not free, so the result is cached per object for the
+    // transaction.
+    private static Map<String, Map<String, Schema.SObjectField>> fieldMapCache =
+        new Map<String, Map<String, Schema.SObjectField>>();
+
+    private static Map<String, Schema.SObjectField> getFieldMap(String objectName) {
+        if (fieldMapCache.containsKey(objectName)) {
+            return fieldMapCache.get(objectName);
+        }
+
+        Schema.SObjectType sObjType = sObjectTypeCache.get(objectName);
+        Map<String, Schema.SObjectField> fields =
+            sObjType == null ? null : sObjType.getDescribe().fields.getMap();
+
+        fieldMapCache.put(objectName, fields);
+        return fields;
+    }
+
     private static Map<Id, Id> buildInboundToPrimaryMap(
             List<SObject> primaryRecords,
             InboundForm_MappingConfig.FormTypeConfig config) {
@@ -2191,7 +2515,15 @@ public with sharing class InboundForm_Processor {
         
         for (ProcessingResult result : results) {
             if (!result.success) continue;
-            
+
+            // This payload landed on a primary record that already exists, and
+            // this collection is one more than one payload carries. Creating it
+            // again would duplicate a child that is already there, so the
+            // handler back-fills the existing one instead.
+            if (collConfig.skipOnMerge == true && result.mergedIntoExisting == true) {
+                continue;
+            }
+
             Id primaryId = inboundToPrimaryMap.get(result.inboundRequestId);
             List<SObject> records = result.collectionRecords.get(collConfig.collectionName);
             if (records == null) continue;
@@ -2359,10 +2691,15 @@ public with sharing class InboundForm_Processor {
         public Map<String, List<SObject>> postPrimaryRecords { get; set; }
         // Parser instance for use in afterPrimaryInsert hook
         public InboundForm_JSONParser parser { get; set; }
-        
+        // True when the primary record was matched to one already in Salesforce
+        // rather than inserted, so this payload is a second one for the same
+        // application. Handlers use it to decide what to back-fill.
+        public Boolean mergedIntoExisting { get; set; }
+
         public ProcessingResult(Id reqId) {
             this.inboundRequestId = reqId;
             this.success = true;
+            this.mergedIntoExisting = false;
             this.errors = new List<String>();
             this.warnings = new List<String>();
             this.createdRecords = new Map<String, List<SObject>>();

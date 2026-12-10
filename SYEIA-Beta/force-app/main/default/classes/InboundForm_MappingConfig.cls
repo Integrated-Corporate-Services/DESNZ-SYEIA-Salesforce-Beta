@@ -18,6 +18,7 @@ public class InboundForm_MappingConfig {
         public String inboundRequestLookupField { get; set; }
         public String applicationIdField { get; set; }
         public String applicationIdJsonPath { get; set; }
+        public String matchField { get; set; }
         public String nameField { get; set; }
         public String nameJsonPath { get; set; }
         public String statusField { get; set; }
@@ -61,9 +62,25 @@ public class InboundForm_MappingConfig {
             this.applicationIdField = value; 
             return this; 
         }
-        public FormTypeConfig setApplicationIdJsonPath(String value) { 
-            this.applicationIdJsonPath = value; 
-            return this; 
+        public FormTypeConfig setApplicationIdJsonPath(String value) {
+            this.applicationIdJsonPath = value;
+            return this;
+        }
+        /**
+         * Field on the primary object used to recognise a payload that belongs
+         * to a primary record already in Salesforce. A payload whose value for
+         * this field matches an existing record updates that record instead of
+         * inserting a second one. Only blank fields on the existing record are
+         * filled, so a later payload never overwrites data that is already
+         * there. Leave unset to always insert.
+         *
+         * The field must be one the config already populates - Name, for
+         * instance, when nameJsonPath is set - because the match reads the key
+         * off the record the mappings have just built.
+         */
+        public FormTypeConfig setMatchField(String value) {
+            this.matchField = value;
+            return this;
         }
         public FormTypeConfig setNameJsonPath(String value) { 
             this.nameJsonPath = value; 
@@ -119,10 +136,12 @@ public class InboundForm_MappingConfig {
         public Boolean isSimpleArray { get; set; }
         public String simpleArrayTargetField { get; set; }
         public Integer processingOrder { get; set; }
+        public Boolean skipOnMerge { get; set; }
         public List<FieldMapping> fieldMappings { get; set; }
         
         public CollectionConfig() {
             this.isNestedArray = false;
+            this.skipOnMerge = false;
             this.isSimpleArray = false;
             this.processingOrder = 100;
             this.fieldMappings = new List<FieldMapping>();
@@ -181,9 +200,20 @@ public class InboundForm_MappingConfig {
             this.simpleArrayTargetField = value; 
             return this; 
         }
-        public CollectionConfig setProcessingOrder(Integer value) { 
-            this.processingOrder = value; 
-            return this; 
+        public CollectionConfig setProcessingOrder(Integer value) {
+            this.processingOrder = value;
+            return this;
+        }
+        /**
+         * Skip this collection when the primary record was matched to one that
+         * already exists (see FormTypeConfig.setMatchField). Use it for
+         * collections that more than one payload carries, so the second payload
+         * does not create a duplicate child. Collections unique to one payload
+         * should leave this false so they are still created on the merge.
+         */
+        public CollectionConfig setSkipOnMerge(Boolean value) {
+            this.skipOnMerge = value;
+            return this;
         }
         
         public CollectionConfig addFieldMapping(FieldMapping mapping) {
