@@ -1,0 +1,20 @@
+.spinner-holder {
+    position: relative;
+    min-height: 4rem;
+}
+
+.error-banner {
+    color: #ba0517;
+    font-weight: 700;
+}
+
+.help-text {
+    color: #5c5c5c;
+}
+
+.review-warning {
+    background-color: #fef1cd;
+    border: 1px solid #a96404;
+    border-radius: 0.25rem;
+    padding: 0.75rem 1rem;
+}

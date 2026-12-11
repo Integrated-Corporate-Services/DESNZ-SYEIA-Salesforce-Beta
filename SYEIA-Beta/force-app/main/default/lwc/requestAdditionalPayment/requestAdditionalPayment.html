@@ -1,0 +1,122 @@
+<template>
+    <lightning-quick-action-panel header={header}>
+        <template lwc:if={isLoading}>
+            <div class="spinner-holder">
+                <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template lwc:if={isUnavailable}>
+            <p class="unavailable-message" data-id="unavailable-message">
+                An additional payment request cannot be raised at this stage of the Case. This functionality is not
+                available when the Case is in
+                <strong>{caseStatus}</strong> status.
+            </p>
+        </template>
+
+        <template lwc:if={showBanner}>
+            <p class="error-banner slds-m-bottom_medium" role="alert" data-id="banner">{bannerMessage}</p>
+        </template>
+
+        <template lwc:if={isFormStep}>
+            <div class="slds-form-element slds-m-bottom_medium">
+                <lightning-input
+                    label="Applicant contact email"
+                    value={applicantEmail}
+                    disabled
+                    data-id="email"
+                ></lightning-input>
+                <div class="slds-form-element__help help-text">This is the contact email for the application</div>
+            </div>
+            <div class="slds-m-bottom_medium">
+                <lightning-input
+                    type="number"
+                    label="Amount payable (£)"
+                    step="0.01"
+                    value={amount}
+                    onchange={handleAmountChange}
+                    data-id="amount"
+                ></lightning-input>
+            </div>
+            <div class="slds-form-element">
+                <lightning-textarea
+                    label="Invoice description"
+                    max-length={descriptionMaxLength}
+                    value={description}
+                    onchange={handleDescriptionChange}
+                    data-id="description"
+                ></lightning-textarea>
+                <div class="slds-form-element__help help-text" aria-live="polite" data-id="counter">
+                    {charactersLeftText}
+                </div>
+            </div>
+        </template>
+
+        <template lwc:if={isReviewStep}>
+            <template lwc:if={isSubmitting}>
+                <lightning-spinner alternative-text="Sending payment request" size="small"></lightning-spinner>
+            </template>
+            <div class="slds-form-element slds-m-bottom_medium">
+                <lightning-input label="Applicant contact email" value={applicantEmail} disabled></lightning-input>
+                <div class="slds-form-element__help help-text">This is the contact email for the application</div>
+            </div>
+            <div class="slds-m-bottom_medium">
+                <lightning-input
+                    label="Amount payable (£)"
+                    value={formattedAmount}
+                    disabled
+                    data-id="review-amount"
+                ></lightning-input>
+            </div>
+            <div class="slds-m-bottom_medium">
+                <lightning-textarea
+                    label="Invoice description"
+                    value={description}
+                    disabled
+                    data-id="review-description"
+                ></lightning-textarea>
+            </div>
+            <div class="review-warning" role="note">
+                You cannot edit this request after it has been sent. If you make a mistake, you will have to withdraw
+                the request and send a new one.
+            </div>
+        </template>
+
+        <div slot="footer">
+            <template lwc:if={isUnavailable}>
+                <lightning-button label="Close" onclick={handleCancel} data-id="close"></lightning-button>
+            </template>
+            <template lwc:if={isFormStep}>
+                <lightning-button
+                    label="Cancel"
+                    onclick={handleCancel}
+                    class="slds-m-right_x-small"
+                    data-id="cancel"
+                ></lightning-button>
+                <lightning-button
+                    variant="brand"
+                    label="Continue"
+                    onclick={handleContinue}
+                    disabled={isContinueDisabled}
+                    data-id="continue"
+                ></lightning-button>
+            </template>
+            <template lwc:if={isReviewStep}>
+                <lightning-button
+                    label="Back"
+                    onclick={handleBack}
+                    disabled={isActionDisabled}
+                    class="slds-m-right_x-small"
+                    data-id="back"
+                ></lightning-button>
+                <lightning-button
+                    variant="brand"
+                    label="Send payment request"
+                    onclick={handleSend}
+                    disabled={isActionDisabled}
+                    data-id="send"
+                ></lightning-button>
+            </template>
+        </div>
+    </lightning-quick-action-panel>
+</template>
