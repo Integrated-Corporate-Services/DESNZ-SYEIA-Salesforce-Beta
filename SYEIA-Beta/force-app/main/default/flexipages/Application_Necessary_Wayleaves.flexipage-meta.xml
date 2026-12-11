@@ -136,6 +136,9 @@
                             </visibilityRule>
                         </valueListItems>
                         <valueListItems>
+                            <value>Case__c.Request_Additional_Payment</value>
+                        </valueListItems>
+                        <valueListItems>
                             <value>Case__c.Send_NWL_Letter</value>
                         </valueListItems>
                         <valueListItems>
@@ -158,7 +161,7 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>numVisibleActions</name>
-                    <value>5</value>
+                    <value>6</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>primaryField</name>
@@ -3027,6 +3030,12 @@
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
+        <itemInstances>
+            <componentInstance>
+                <componentName>additionalPaymentRequests</componentName>
+                <identifier>c_additionalPaymentRequests</identifier>
+            </componentInstance>
+        </itemInstances>
         <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>

@@ -1,0 +1,236 @@
+/**
+ * Raises and reads additional payment requests (Payment__c records with Payment_Type__c = 'Additional payment').
+ * Additional payment requests never update the Case or its application fee payment (Case__c.Payment__c).
+ */
+public with sharing class AdditionalPaymentService {
+    public static final String PAYMENT_TYPE_ADDITIONAL = 'Additional payment';
+    public static final String STATUS_REQUESTED = 'Additional payment requested';
+    public static final Integer DESCRIPTION_MAX_LENGTH = 255;
+    public static final Integer SUBMISSION_KEY_MAX_LENGTH = 64;
+    public static final Set<String> BLOCKED_CASE_STATUSES = new Set<String>{ 'Withdrawn', 'Archived', 'Invalid' };
+    public static final Set<String> SUPPORTED_CASE_TYPES = new Set<String>{ 'Necessary Wayleaves', 'Section 37' };
+
+    public class ServiceException extends Exception {
+    }
+
+    public class RequestContext {
+        @AuraEnabled
+        public Boolean isAvailable;
+        @AuraEnabled
+        public String caseStatus;
+        @AuraEnabled
+        public String applicantEmail;
+    }
+
+    public class SubmissionResult {
+        @AuraEnabled
+        public Id paymentId;
+        @AuraEnabled
+        public Boolean alreadySubmitted;
+    }
+
+    public class AdditionalPaymentRequest {
+        @AuraEnabled
+        public Id id;
+        @AuraEnabled
+        public Integer requestNumber;
+        @AuraEnabled
+        public String applicantEmail;
+        @AuraEnabled
+        public Decimal amount;
+        @AuraEnabled
+        public String description;
+        @AuraEnabled
+        public Date requestedDate;
+        @AuraEnabled
+        public String status;
+    }
+
+    public static RequestContext getRequestContext(Id caseId) {
+        Case__c caseRecord = getCase(caseId);
+        RequestContext context = new RequestContext();
+        context.caseStatus = caseRecord.Status__c;
+        context.isAvailable = !BLOCKED_CASE_STATUSES.contains(caseRecord.Status__c);
+        context.applicantEmail = getApplicantEmail(caseRecord);
+        return context;
+    }
+
+    public static SubmissionResult submit(Id caseId, Decimal amount, String description, String submissionKey) {
+        if (String.isBlank(submissionKey) || submissionKey.length() > SUBMISSION_KEY_MAX_LENGTH) {
+            throw new ServiceException('The request could not be sent. Close this window and try again.');
+        }
+
+        // A retry of an already-saved submission returns the existing request instead of sending it again
+        SubmissionResult existing = findExistingSubmission(caseId, submissionKey);
+        if (existing != null) {
+            return existing;
+        }
+
+        Case__c caseRecord = getCase(caseId);
+        if (BLOCKED_CASE_STATUSES.contains(caseRecord.Status__c)) {
+            throw new ServiceException(
+                'An additional payment request cannot be raised at this stage of the Case. ' +
+                    'This functionality is not available when the Case is in ' +
+                    caseRecord.Status__c +
+                    ' status.'
+            );
+        }
+        if (!SUPPORTED_CASE_TYPES.contains(caseRecord.Case_Type__c)) {
+            throw new ServiceException('Additional payment requests are not available for this type of Case.');
+        }
+
+        String trimmedDescription = description == null ? null : description.trim();
+        if (amount == null || String.isBlank(trimmedDescription)) {
+            throw new ServiceException('You must complete every field before you can continue.');
+        }
+        if (amount <= 0 || amount.scale() > 2) {
+            throw new ServiceException('Enter an amount greater than 0 with no more than 2 decimal places.');
+        }
+        if (trimmedDescription.length() > DESCRIPTION_MAX_LENGTH) {
+            throw new ServiceException(
+                'The invoice description must be ' + DESCRIPTION_MAX_LENGTH + ' characters or fewer.'
+            );
+        }
+
+        String applicantEmail = getApplicantEmail(caseRecord);
+        if (String.isBlank(applicantEmail)) {
+            throw new ServiceException('There is no applicant contact email on this Case.');
+        }
+
+        AdditionalPaymentGateway.Request request = new AdditionalPaymentGateway.Request();
+        request.caseId = caseRecord.Id;
+        request.awsApplicationId = caseRecord.AWS_Application_Id__c;
+        request.applicantEmail = applicantEmail;
+        request.amount = amount;
+        request.description = trimmedDescription;
+        request.submissionKey = submissionKey;
+
+        // Callout happens before any DML; nothing is saved unless AWS accepts the request
+        try {
+            AdditionalPaymentGateway.getSender().send(request);
+        } catch (Exception e) {
+            logError('Additional payment request not sent for Case ' + caseRecord.Id + ': ' + e.getMessage());
+            throw new ServiceException('The additional payment request could not be sent. Try again later.');
+        }
+
+        Payment__c payment = new Payment__c(
+            Case__c = caseRecord.Id,
+            Payment_Type__c = PAYMENT_TYPE_ADDITIONAL,
+            Status__c = STATUS_REQUESTED,
+            Applicant_Contact_Email__c = applicantEmail,
+            Total_Amount__c = amount,
+            Description__c = trimmedDescription,
+            Requested_Date__c = Date.today(),
+            Submission_Key__c = submissionKey
+        );
+
+        try {
+            Database.insert(payment, AccessLevel.USER_MODE);
+        } catch (DmlException e) {
+            // A concurrent submission with the same key won the race; return that one
+            if (e.getDmlType(0) == StatusCode.DUPLICATE_VALUE) {
+                SubmissionResult raced = findExistingSubmission(caseId, submissionKey);
+                if (raced != null) {
+                    return raced;
+                }
+            }
+            logError('Additional payment request sent but not saved for Case ' + caseRecord.Id + ': ' + e.getMessage());
+            throw new ServiceException('The additional payment request could not be saved. Try again.');
+        }
+
+        SubmissionResult result = new SubmissionResult();
+        result.paymentId = payment.Id;
+        result.alreadySubmitted = false;
+        return result;
+    }
+
+    public static List<AdditionalPaymentRequest> getRequests(Id caseId) {
+        List<AdditionalPaymentRequest> requests = new List<AdditionalPaymentRequest>();
+        if (caseId == null) {
+            return requests;
+        }
+        Integer requestNumber = 0;
+        for (Payment__c payment : [
+            SELECT
+                Id,
+                Applicant_Contact_Email__c,
+                Total_Amount__c,
+                Description__c,
+                Requested_Date__c,
+                toLabel(Status__c)
+            FROM Payment__c
+            WHERE Case__c = :caseId AND Payment_Type__c = :PAYMENT_TYPE_ADDITIONAL
+            WITH USER_MODE
+            ORDER BY CreatedDate ASC, Id ASC
+        ]) {
+            requestNumber++;
+            AdditionalPaymentRequest request = new AdditionalPaymentRequest();
+            request.id = payment.Id;
+            request.requestNumber = requestNumber;
+            request.applicantEmail = payment.Applicant_Contact_Email__c;
+            request.amount = payment.Total_Amount__c;
+            request.description = payment.Description__c;
+            request.requestedDate = payment.Requested_Date__c;
+            request.status = payment.Status__c;
+            requests.add(request);
+        }
+        return requests;
+    }
+
+    private static Case__c getCase(Id caseId) {
+        List<Case__c> cases;
+        try {
+            cases = caseId == null
+                ? new List<Case__c>()
+                : [
+                      SELECT Id, Status__c, Case_Type__c, AWS_Application_Id__c, DNO__r.Representative__r.Email__c
+                      FROM Case__c
+                      WHERE Id = :caseId
+                      WITH USER_MODE
+                      LIMIT 1
+                  ];
+        } catch (QueryException e) {
+            // USER_MODE throws when the user lacks object or field access
+            throw new ServiceException('You do not have access to request an additional payment on this Case.');
+        }
+        if (cases.isEmpty()) {
+            throw new ServiceException('The Case could not be found.');
+        }
+        return cases[0];
+    }
+
+    // Same party as the Case's Applicant Name (Applicant_Name_Formula__c = DNO__r.Representative__r.Name)
+    private static String getApplicantEmail(Case__c caseRecord) {
+        return caseRecord.DNO__r?.Representative__r?.Email__c;
+    }
+
+    private static SubmissionResult findExistingSubmission(Id caseId, String submissionKey) {
+        List<Payment__c> payments = [
+            SELECT Id, Case__c
+            FROM Payment__c
+            WHERE Submission_Key__c = :submissionKey
+            WITH USER_MODE
+            LIMIT 1
+        ];
+        if (payments.isEmpty()) {
+            return null;
+        }
+        if (payments[0].Case__c != caseId) {
+            throw new ServiceException('The request could not be sent. Close this window and try again.');
+        }
+        SubmissionResult result = new SubmissionResult();
+        result.paymentId = payments[0].Id;
+        result.alreadySubmitted = true;
+        return result;
+    }
+
+    private static void logError(String message) {
+        logError(message, 'AdditionalPaymentService.submit');
+    }
+
+    public static void logError(String message, String scenario) {
+        Logger.error(message);
+        Logger.setScenario(scenario);
+        Logger.saveLog();
+    }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Allow_Stub_Submission__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Temporary. Allows the additional payment AWS stub to report success. Ignored in production: the stub always fails outside a sandbox.</description>
+    <label>Allow Stub Submission</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

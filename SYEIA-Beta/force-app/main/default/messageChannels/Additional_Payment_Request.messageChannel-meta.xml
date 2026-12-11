@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningMessageChannel xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description
+    >Published when an additional payment request is sent, so the Payment Information tab can refresh.</description>
+    <isExposed>false</isExposed>
+    <lightningMessageFields>
+        <description>Id of the Case the additional payment request was raised on.</description>
+        <fieldName>caseId</fieldName>
+    </lightningMessageFields>
+    <masterLabel>Additional Payment Request</masterLabel>
+</LightningMessageChannel>
