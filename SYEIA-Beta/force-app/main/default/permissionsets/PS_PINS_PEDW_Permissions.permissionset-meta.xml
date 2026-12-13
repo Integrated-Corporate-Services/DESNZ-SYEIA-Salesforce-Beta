@@ -141,11 +141,6 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Case__c.Adding_Or_Replacing_Any_Overhead_Poles__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
         <field>Case__c.Adding_or_Replacing_Any_Overhead_Lines__c</field>
         <readable>true</readable>
     </fieldPermissions>

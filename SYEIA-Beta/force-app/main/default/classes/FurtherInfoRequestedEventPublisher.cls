@@ -70,6 +70,7 @@ public with sharing class FurtherInfoRequestedEventPublisher {
             SELECT Id, Name, AWS_Application_Id__c
             FROM Case__c
             WHERE Id IN :caseIds
+            WITH SYSTEM_MODE
         ]);
 
         List<Further_Information_Request_Event__e> events =

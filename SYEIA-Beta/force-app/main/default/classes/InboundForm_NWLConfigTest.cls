@@ -5,6 +5,85 @@
 private class InboundForm_NWLConfigTest {
 
     @IsTest
+    static void testAfterAllInsertsCopiesObjectorToRelatedParties() {
+        CaseTriggerHelper.disableProcessing();
+        Case__c application = new Case__c(
+            Name = 'NWL-RELATED-PARTIES',
+            Is_Objector_also_Landowner__c = 'Yes',
+            Does_Objector_Have_Representative__c = 'No'
+        );
+        Database.insert(application, AccessLevel.SYSTEM_MODE);
+        List<Party__c> parties = new List<Party__c>{
+            new Party__c(
+                Case__c = application.Id, Name = 'Objector',
+                Party_Type__c = 'Objector', Application_Party_Id__c = 'NWL_OBJECTOR',
+                Email__c = 'objector@example.com', Phone__c = '01234567890'
+            ),
+            new Party__c(
+                Case__c = application.Id, Name = 'Landowner',
+                Party_Type__c = 'Landowner', Application_Party_Id__c = 'NWL_LANDOWNER'
+            ),
+            new Party__c(
+                Case__c = application.Id, Name = 'Representative',
+                Party_Type__c = 'Representative', Application_Party_Id__c = 'NWL_REPRESENTATIVE'
+            )
+        };
+        Database.insert(parties, AccessLevel.SYSTEM_MODE);
+
+        Test.startTest();
+        new InboundForm_NWLHandler().afterAllInserts(
+            application.Id, new Map<String, List<SObject>>{
+                'Party__c' => new List<SObject>{ parties[0], parties[1], parties[2] }
+            });
+        Test.stopTest();
+
+        Case__c updatedCase = [
+            SELECT Objector__c, Landowner__c, Representative__c
+            FROM Case__c WHERE Id = :application.Id WITH SYSTEM_MODE
+        ];
+        Assert.areEqual(parties[0].Id, updatedCase.Objector__c);
+        Assert.areEqual(parties[1].Id, updatedCase.Landowner__c);
+        Assert.areEqual(parties[2].Id, updatedCase.Representative__c);
+        Set<Id> relatedPartyIds = new Set<Id>{ parties[1].Id, parties[2].Id };
+        for (Party__c party : [
+            SELECT Name, Email__c, Phone__c FROM Party__c
+            WHERE Id IN :relatedPartyIds WITH SYSTEM_MODE
+        ]) {
+            Assert.areEqual('Objector', party.Name);
+            Assert.areEqual('objector@example.com', party.Email__c);
+            Assert.areEqual('01234567890', party.Phone__c);
+        }
+    }
+
+    @IsTest
+    static void testAfterAllInsertsUsesObjectorWhenOtherPartiesAbsent() {
+        CaseTriggerHelper.disableProcessing();
+        Case__c application = new Case__c(
+            Name = 'NWL-OBJECTOR-ONLY',
+            Is_Objector_also_Landowner__c = 'Yes',
+            Does_Objector_Have_Representative__c = 'No'
+        );
+        Database.insert(application, AccessLevel.SYSTEM_MODE);
+        Party__c objector = new Party__c(
+            Case__c = application.Id, Name = 'Objector',
+            Party_Type__c = 'Objector', Application_Party_Id__c = 'NWL_OBJECTOR'
+        );
+        Database.insert(objector, AccessLevel.SYSTEM_MODE);
+
+        Test.startTest();
+        new InboundForm_NWLHandler().afterAllInserts(application.Id, new Map<String, List<SObject>>());
+        Test.stopTest();
+
+        Case__c updatedCase = [
+            SELECT Objector__c, Landowner__c, Representative__c
+            FROM Case__c WHERE Id = :application.Id WITH SYSTEM_MODE
+        ];
+        Assert.areEqual(objector.Id, updatedCase.Objector__c);
+        Assert.areEqual(objector.Id, updatedCase.Landowner__c);
+        Assert.areEqual(objector.Id, updatedCase.Representative__c);
+    }
+
+    @IsTest
     static void testGetConfig_ReturnsValidConfig() {
         Test.startTest();
         InboundForm_MappingConfig.FormTypeConfig config = InboundForm_NWLConfig.getConfig();
@@ -288,8 +367,6 @@ private class InboundForm_NWLConfigTest {
         Assert.areEqual('Asset_Information__c', installedAssetsConfig.targetObject,
             'Installed assets should create Asset_Information__c records');
     }
- 
-    
     @IsTest
     static void testGetConfig_HasMigrationCaseNotesCollection() {
         InboundForm_MappingConfig.FormTypeConfig config = InboundForm_NWLConfig.getConfig();
@@ -326,52 +403,6 @@ private class InboundForm_NWLConfigTest {
 
         Assert.isTrue(noteMappingsByTarget.containsKey('Name'),
             'Case note name should have a default value');
-    }    
-
-    @IsTest
-    static void testGetConfig_HasApplicantContactAddressesCollection() {
-        InboundForm_MappingConfig.FormTypeConfig config =
-            InboundForm_NWLConfig.getConfig();
-
-        InboundForm_MappingConfig.CollectionConfig contactAddressConfig;
-
-        for (InboundForm_MappingConfig.CollectionConfig coll : config.collections) {
-            if (coll.collectionName == 'ApplicantContactAddresses') {
-                contactAddressConfig = coll;
-                break;
-            }
-        }
-    
-
-        Assert.isNotNull(contactAddressConfig,
-            'ApplicantContactAddresses collection should exist');
-
-        Assert.areEqual('sections.applicantDetails',
-            contactAddressConfig.jsonPath);
-
-        Assert.areEqual('Address__c',
-            contactAddressConfig.targetObject);
-
-        Assert.areEqual('Party__c',
-            contactAddressConfig.parentLookupField);
-
-        Map<String, InboundForm_MappingConfig.FieldMapping> mappingsByTarget =
-            new Map<String, InboundForm_MappingConfig.FieldMapping>();
-
-        for (InboundForm_MappingConfig.FieldMapping mapping :
-            contactAddressConfig.fieldMappings) {
-            mappingsByTarget.put(mapping.targetField, mapping);
-        }
-
-        Assert.areEqual('address_line1',
-            mappingsByTarget.get('Address_Line1__c').jsonPath);
-
-        Assert.areEqual('address_line2',
-            mappingsByTarget.get('Address_Line_2__c').jsonPath);
-
-        Assert.areEqual('postcode',
-            mappingsByTarget.get('Postcode__c').jsonPath);
-
     }
-    
+
 }

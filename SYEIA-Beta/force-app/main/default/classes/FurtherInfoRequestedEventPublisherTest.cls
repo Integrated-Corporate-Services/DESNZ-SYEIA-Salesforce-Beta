@@ -9,15 +9,15 @@ private class FurtherInfoRequestedEventPublisherTest {
     @TestSetup
     static void setupData() {
         CaseTriggerHelper.disableProcessing();
-        insert new List<Case__c>{
+        Database.insert(new List<Case__c>{
             new Case__c(Name = NWL_CASE_NAME, AWS_Application_Id__c = NWL_AWS_ID),
             new Case__c(Name = S37_CASE_NAME, AWS_Application_Id__c = S37_AWS_ID)
-        };
+        }, AccessLevel.SYSTEM_MODE);
         CaseTriggerHelper.enableProcessing();
     }
 
     private static Id caseId(String awsId) {
-        return [SELECT Id FROM Case__c WHERE AWS_Application_Id__c = :awsId LIMIT 1].Id;
+        return [SELECT Id FROM Case__c WHERE AWS_Application_Id__c = :awsId WITH SYSTEM_MODE LIMIT 1].Id;
     }
 
     private static Further_Information_Requested__c fir(Id caseId, String recipient, String message) {
@@ -57,6 +57,50 @@ private class FurtherInfoRequestedEventPublisherTest {
     // ------------------------------------------------------------------
     // Event fields by application type
     // ------------------------------------------------------------------
+    @IsTest
+    static void testPublisherReadsCaseForUserWithoutAwsFieldAccess() {
+        Profile profile = [SELECT Id FROM Profile WHERE Name = 'Minimum Access - Salesforce' WITH SYSTEM_MODE LIMIT 1];
+        User restrictedUser = new User(
+            ProfileId = profile.Id,
+            Username = 'fir.publisher.' + Crypto.getRandomLong() + '@example.com',
+            LastName = 'FIR Publisher Test',
+            Email = 'fir.publisher@example.com',
+            Alias = 'firtest',
+            TimeZoneSidKey = 'Europe/London',
+            LocaleSidKey = 'en_GB',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Database.insert(restrictedUser, AccessLevel.SYSTEM_MODE);
+        }
+
+        Case__c application = new Case__c(
+            Name = 'NWL-RESTRICTED',
+            AWS_Application_Id__c = 'AWS-RESTRICTED',
+            OwnerId = restrictedUser.Id
+        );
+        Database.insert(application, AccessLevel.SYSTEM_MODE);
+        Database.insert(new Case__Share(
+            ParentId = application.Id,
+            UserOrGroupId = restrictedUser.Id,
+            AccessLevel = 'Read',
+            RowCause = Schema.Case__Share.RowCause.Manual
+        ), AccessLevel.SYSTEM_MODE);
+
+        System.runAs(restrictedUser) {
+            Assert.isFalse(Schema.SObjectType.Case__c.fields.AWS_Application_Id__c.isAccessible());
+            Test.startTest();
+            FurtherInfoRequestedEventPublisher.publishEvents(
+                new List<Further_Information_Requested__c>{ fir(application.Id, 'Applicant', 'Request') },
+                null
+            );
+            Test.stopTest();
+            Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size());
+            Assert.areEqual('AWS-RESTRICTED', FurtherInfoRequestedEventPublisher.publishedEvents[0].AWS_Application_Id__c);
+        }
+    }
+
     @IsTest
     static void testNwlApplicationSetsRecipientType() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
@@ -146,7 +190,7 @@ private class FurtherInfoRequestedEventPublisherTest {
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Insert test');
 
         Test.startTest();
-        insert rec;   // after insert trigger publishes the event
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);   // after insert trigger publishes the event
         Test.stopTest();
 
         Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size());
@@ -160,7 +204,7 @@ private class FurtherInfoRequestedEventPublisherTest {
         Id nwlCaseId = caseId(NWL_AWS_ID);
 
         Test.startTest();
-        insert fir(nwlCaseId, 'Applicant', 'New request');
+        Database.insert(fir(nwlCaseId, 'Applicant', 'New request'), AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Map<String, Object> payload = payloadOf(FurtherInfoRequestedEventPublisher.publishedEvents[0]);
@@ -174,7 +218,7 @@ private class FurtherInfoRequestedEventPublisherTest {
     static void testDeadlineChangePublishesEvent() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Deadline test');
-        insert rec;
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);
 
         // Ignore the event from the insert; only check the update
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
@@ -182,7 +226,7 @@ private class FurtherInfoRequestedEventPublisherTest {
 
         Test.startTest();
         rec.Further_Information_Requested_Deadline__c = newDeadline;
-        update rec;
+        Database.update(rec, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size());
@@ -197,13 +241,13 @@ private class FurtherInfoRequestedEventPublisherTest {
     static void testUpdateWithoutDeadlineChangePublishesNothing() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Before');
-        insert rec;
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         rec.Additional_Information_Required__c = 'After';   // deadline unchanged
-        update rec;
+        Database.update(rec, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -214,13 +258,13 @@ private class FurtherInfoRequestedEventPublisherTest {
     static void testDeadlineClearedSendsNullFirRequestedDeadline() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Clear deadline');
-        insert rec;
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         rec.Further_Information_Requested_Deadline__c = null;   // deadline removed
-        update rec;
+        Database.update(rec, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(1, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -258,7 +302,7 @@ private class FurtherInfoRequestedEventPublisherTest {
         for (Integer i = 0; i < 10; i++) {
             recs.add(fir(nwlCaseId, 'Applicant', 'Msg ' + i));
         }
-        insert recs;
+        Database.insert(recs, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
@@ -272,7 +316,7 @@ private class FurtherInfoRequestedEventPublisherTest {
         }
 
         Test.startTest();
-        update recs;
+        Database.update(recs, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(5, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -321,7 +365,7 @@ private class FurtherInfoRequestedEventPublisherTest {
         rec.Date_Further_Info_Request_Resolved__c = Date.today();
 
         Test.startTest();
-        insert rec;
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -332,13 +376,13 @@ private class FurtherInfoRequestedEventPublisherTest {
     static void testResolvingRecordPublishesNothing() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'To be resolved');
-        insert rec;
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         rec.Date_Further_Info_Request_Resolved__c = Date.today();   // resolved, deadline unchanged
-        update rec;
+        Database.update(rec, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -349,14 +393,14 @@ private class FurtherInfoRequestedEventPublisherTest {
     static void testResolvedRecordWithDeadlineChangePublishesNothing() {
         Id nwlCaseId = caseId(NWL_AWS_ID);
         Further_Information_Requested__c rec = fir(nwlCaseId, 'Applicant', 'Resolve and move deadline');
-        insert rec;
+        Database.insert(rec, AccessLevel.SYSTEM_MODE);
 
         FurtherInfoRequestedEventPublisher.publishedEvents.clear();
 
         Test.startTest();
         rec.Date_Further_Info_Request_Resolved__c     = Date.today();
         rec.Further_Information_Requested_Deadline__c = Date.today().addDays(60);
-        update rec;
+        Database.update(rec, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(0, FurtherInfoRequestedEventPublisher.publishedEvents.size(),
@@ -377,7 +421,7 @@ private class FurtherInfoRequestedEventPublisherTest {
         }
 
         Test.startTest();
-        insert recs;
+        Database.insert(recs, AccessLevel.SYSTEM_MODE);
         Test.stopTest();
 
         Assert.areEqual(5, FurtherInfoRequestedEventPublisher.publishedEvents.size(),

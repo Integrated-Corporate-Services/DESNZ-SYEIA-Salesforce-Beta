@@ -4,5 +4,5 @@
     <eventChannel>Casework_Event_Channel__chn</eventChannel>
     <label>Case Event Relay</label>
     <relayOption>{&quot;ReplayRecovery&quot;:&quot;EARLIEST&quot;}</relayOption>
-    <state>RUN</state>
+    <state>STOP</state>
 </EventRelayConfig>
