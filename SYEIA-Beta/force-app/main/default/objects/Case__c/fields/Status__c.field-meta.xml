@@ -80,6 +80,21 @@
                 <default>false</default>
                 <label>Archived</label>
             </value>
+            <value>
+                <fullName>Pre-application</fullName>
+                <default>false</default>
+                <label>Pre-application</label>
+            </value>
+            <value>
+                <fullName>Inquiry</fullName>
+                <default>false</default>
+                <label>Inquiry</label>
+            </value>
+            <value>
+                <fullName>Decision In-progress</fullName>
+                <default>false</default>
+                <label>Decision In-progress</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

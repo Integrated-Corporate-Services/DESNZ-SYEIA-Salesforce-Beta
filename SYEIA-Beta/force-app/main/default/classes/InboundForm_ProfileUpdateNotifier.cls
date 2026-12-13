@@ -59,6 +59,7 @@ public inherited sharing class InboundForm_ProfileUpdateNotifier {
 
         List<Case__c> openCases = queryOpenCases(notifications);
         Map<String, Id> senderIdByAddress = getSenderIds(configByCaseType.values());
+        Map<String, String> organisationNameById = getOrganisationNamesById(notifications);
 
         List<Messaging.SingleEmailMessage> emails = new List<Messaging.SingleEmailMessage>();
         List<Notification> owners = new List<Notification>();
@@ -68,7 +69,11 @@ public inherited sharing class InboundForm_ProfileUpdateNotifier {
             Map<String, Profile_Update_Notification__mdt> configByTeam =
                 new Map<String, Profile_Update_Notification__mdt>();
 
-            for (Case__c c : linkedCases(notification, openCases)) {
+            List<Case__c> linked = linkedCases(notification, openCases);
+            // One organisation per update - the one the applicant belongs to - in every team email
+            String organisation = organisationName(notification, linked, organisationNameById);
+
+            for (Case__c c : linked) {
                 Profile_Update_Notification__mdt config = configByCaseType.get(c.Case_Type__c);
                 if (config == null) {
                     continue; // no team configured for this case type
@@ -81,7 +86,7 @@ public inherited sharing class InboundForm_ProfileUpdateNotifier {
             }
 
             for (String team : casesByTeam.keySet()) {
-                emails.add(buildEmail(notification, configByTeam.get(team), casesByTeam.get(team), senderIdByAddress));
+                emails.add(buildEmail(notification, configByTeam.get(team), organisation, senderIdByAddress));
                 owners.add(notification);
             }
         }
@@ -101,13 +106,13 @@ public inherited sharing class InboundForm_ProfileUpdateNotifier {
     private static Messaging.SingleEmailMessage buildEmail(
             Notification notification,
             Profile_Update_Notification__mdt config,
-            List<Case__c> teamCases,
+            String organisation,
             Map<String, Id> senderIdByAddress) {
 
         String role = contactRole(notification);
         String body = 'Dear ' + config.Team_Name__c + '\n\n'
             + 'The applicant ' + role + ' ' + contactName(notification)
-            + ' for ' + organisationName(notification, teamCases)
+            + ' for ' + organisation
             + ' has changed their profile information for their ' + SERVICE_NAME + ' service account.\n\n'
             + 'All draft letters addressed to them must be updated to show their new profile information.\n\n'
             + 'Do not reply to this email.';
@@ -191,24 +196,75 @@ public inherited sharing class InboundForm_ProfileUpdateNotifier {
     }
 
     /**
-     * Applicant organisation(s) of the team's cases (Case.DNO__r.Name), else the person's own
-     * Organisation party.
+     * The ONE organisation the applicant belongs to (a contact can appear on cases of several
+     * applicant organisations, but only their own is named):
+     *   1. the Organisation party whose Application_Party_Id__c matches the payload organisationId;
+     *   2. else the applicant organisation (DNO__r) of their most recent open case;
+     *   3. else their most recently created Organisation party.
      */
-    private static String organisationName(Notification notification, List<Case__c> teamCases) {
-        Set<String> names = new Set<String>();
-        for (Case__c c : teamCases) {
-            if (String.isNotBlank(c.DNO__r?.Name)) {
-                names.add(c.DNO__r.Name);
+    @TestVisible
+    private static String organisationName(
+            Notification notification,
+            List<Case__c> linkedCases,
+            Map<String, String> organisationNameById) {
+
+        String organisationId = getOrganisationId(notification);
+        if (organisationId != null && organisationNameById.containsKey(organisationId)) {
+            return organisationNameById.get(organisationId);
+        }
+
+        // linkedCases is oldest first - walk back from the newest
+        for (Integer i = linkedCases.size() - 1; i >= 0; i--) {
+            if (String.isNotBlank(linkedCases[i].DNO__r?.Name)) {
+                return linkedCases[i].DNO__r.Name;
             }
         }
-        if (names.isEmpty()) {
-            for (Party__c party : notification.parties) {
-                if (party.RecordType?.DeveloperName == ORGANISATION_RECORD_TYPE && String.isNotBlank(party.Name)) {
-                    names.add(party.Name);
-                }
+
+        // parties are oldest first - walk back from the newest
+        for (Integer i = notification.parties.size() - 1; i >= 0; i--) {
+            Party__c party = notification.parties[i];
+            if (party.RecordType?.DeveloperName == ORGANISATION_RECORD_TYPE && String.isNotBlank(party.Name)) {
+                return party.Name;
             }
         }
-        return names.isEmpty() ? 'their organisation' : String.join(new List<String>(names), ', ');
+        return 'their organisation';
+    }
+
+    private static String getOrganisationId(Notification notification) {
+        String organisationId = notification.result?.parser?.getString(
+            InboundForm_ProfileUpdateConfig.ORGANISATION_ID_PATH);
+        return String.isBlank(organisationId) ? null : organisationId.trim();
+    }
+
+    /**
+     * Organisation name for each payload organisationId (newest Organisation party wins).
+     */
+    private static Map<String, String> getOrganisationNamesById(List<Notification> notifications) {
+        Set<String> organisationIds = new Set<String>();
+        for (Notification notification : notifications) {
+            String organisationId = getOrganisationId(notification);
+            if (organisationId != null) {
+                organisationIds.add(organisationId);
+            }
+        }
+
+        Map<String, String> nameById = new Map<String, String>();
+        if (organisationIds.isEmpty()) {
+            return nameById;
+        }
+        for (Party__c organisation : [
+                SELECT Application_Party_Id__c, Name
+                FROM Party__c
+                WHERE RecordType.DeveloperName = :ORGANISATION_RECORD_TYPE
+                  AND Application_Party_Id__c IN :organisationIds
+                  AND Name != null
+                ORDER BY CreatedDate DESC
+        ]) {
+            if (!nameById.containsKey(organisation.Application_Party_Id__c)) {
+                nameById.put(organisation.Application_Party_Id__c, organisation.Name);
+            }
+        }
+        return nameById;
     }
 
     // ========================================================================

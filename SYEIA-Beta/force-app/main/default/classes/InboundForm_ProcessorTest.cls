@@ -281,11 +281,11 @@ private class InboundForm_ProcessorTest {
                 '"applicantDetails":{' +
                     '"applicant_name":"DESNZ",' +
                     '"applicant_contact_name":"ICS Test Coordinator 10",' +
-                    '"address_line1":null,' +
-                    '"address_line2":null,' +
-                    '"postcode":null,' +
+                    '"address_line1":"10 Test Road",' +
+                    '"address_line2":"Test Building",' +
+                    '"postcode":"IG1 1AA",' +
                     '"email":"ics.tester10@ics-testing.com",' +
-                    '"phone":null,' +
+                    '"phone":"07700900123",' +
                     '"additional_contacts":["applicantcontactdetaila@test.com","applicantcontactdetailb@test.com"]' +
                 '},' +
                 '"applicationDetails":{' +
@@ -402,7 +402,232 @@ private class InboundForm_ProcessorTest {
             '}' +
         '}';
     }
-    
+
+    private static String getReassignmentJson(
+        String applicationId,
+        String formType,
+        String applicantName,
+        String applicantEmail
+    ) {
+        return JSON.serialize(new Map<String, Object>{
+        'eventType' => 'APPLICATION_REASSIGNED',
+        'formType' => formType,
+        'applicationId' => applicationId,
+        'assignment' => new Map<String, Object>{
+            'current' => new Map<String, Object>{
+                'personId' => 'd3bc90c5-f645-42b5-aa26-b915b7f3687e',
+                'contact' => new Map<String, Object>{
+                    'name' => applicantName,
+                    'email' => applicantEmail,
+                    'phone' => '07700900456',
+                    'address' => new Map<String, Object>{
+                        'addressLine1' => '25 Reassignment Road',
+                        'addressLine2' => 'New Building',
+                        'townCity' => 'London',
+                        'county' => 'Greater London',
+                        'postcode' => 'E17 4AA',
+                        'countryCode' => 'GB'
+                    }
+                }
+            }
+        }
+    });
+}
+
+private static Case__c createReassignmentTestCase(
+    String applicationId,
+    String caseRecordType,
+    Boolean createOrganisationAddress,
+    Boolean createIndividualAddress
+) {
+    Id caseRecordTypeId = Schema.SObjectType.Case__c
+        .getRecordTypeInfosByDeveloperName()
+        .get(caseRecordType)
+        .getRecordTypeId();
+
+    Id individualRecordTypeId = Schema.SObjectType.Party__c
+        .getRecordTypeInfosByDeveloperName()
+        .get('Individual')
+        .getRecordTypeId();
+
+    Id organisationRecordTypeId = Schema.SObjectType.Party__c
+        .getRecordTypeInfosByDeveloperName()
+        .get('Organisation')
+        .getRecordTypeId();
+
+    Case__c testCase = new Case__c(
+        Name = applicationId,
+        Status__c = 'New',
+        RecordTypeId = caseRecordTypeId,
+        Case_Type__c = caseRecordType == 'Necessary_Wayleaves' 
+        ? 'Necessary Wayleaves' 
+        : 'Section 37',
+        AWS_Application_Id__c = applicationId
+    );
+
+    insert testCase;
+
+    Case__c insertedCase = [
+        SELECT Id, RecordTypeId, RecordType.DeveloperName
+        FROM Case__c
+        WHERE Id = :testCase.Id
+    ];
+
+    Assert.areEqual(
+        caseRecordTypeId,
+        insertedCase.RecordTypeId,
+        'Record type ID should be retained after insert'
+    );
+
+
+
+    Assert.areEqual(
+        caseRecordType,
+        insertedCase.RecordType.DeveloperName,
+        'Case record type should be retained after insert'
+    );
+
+    Party__c individual = new Party__c(
+        Name = 'Original Applicant',
+        Case__c = testCase.Id,
+        RecordTypeId = individualRecordTypeId,
+        Email__c = 'original@example.com',
+        Phone__c = '07700900123'
+    );
+
+    if (caseRecordType == 'Necessary_Wayleaves') {
+        individual.Application_Party_Id__c = 'NWL_ORGANISATION';
+    }
+
+    insert individual;
+
+    Party__c organisation = new Party__c(
+        Name = 'Test Organisation',
+        Case__c = testCase.Id,
+        RecordTypeId = organisationRecordTypeId,
+        Representative__c = individual.Id,
+        Party_Type__c = 'DNO'
+    );
+
+    if (caseRecordType == 'Necessary_Wayleaves') {
+        organisation.Application_Party_Id__c = 'NWL_ORGANISATION';
+        organisation.Email__c = 'original@example.com';
+        organisation.Phone__c = '07700900123';
+    }
+
+    insert organisation;
+
+    List<Address__c> addresses = new List<Address__c>();
+
+    if (createOrganisationAddress) {
+        addresses.add(new Address__c(
+            Party__c = organisation.Id,
+            Address_Line1__c = '10 Original Road',
+            Postcode__c = 'IG1 1AA'
+        ));
+    }
+
+    if (createIndividualAddress) {
+        addresses.add(new Address__c(
+            Party__c = individual.Id,
+            Address_Line1__c = '10 Original Road',
+            Postcode__c = 'IG1 1AA'
+        ));
+    }
+
+    if (!addresses.isEmpty()) {
+        insert addresses;
+    }
+
+    return testCase;
+}
+
+private static void assertReassignedParties(
+    Id caseId,
+    String expectedName,
+    String expectedEmail
+) {
+    List<Party__c> parties = [
+        SELECT Id, Name, Email__c, Phone__c,
+            Person_Identification__c,
+            Representative__c,
+            RecordType.DeveloperName,
+            (SELECT Id, Address_Line1__c,
+                Address_Line_2__c, Town_City__c,
+                County__c, Postcode__c, Country__c
+             FROM Addresses__r)
+        FROM Party__c
+        WHERE Case__c = :caseId
+    ];
+
+    Assert.areEqual(2, parties.size(),
+        'There should still be two applicant parties');
+
+    Party__c individual;
+    Party__c organisation;
+
+    for (Party__c party : parties) {
+
+        if (party.RecordType.DeveloperName == 'Individual') {
+            individual = party;
+        }
+
+        if (party.RecordType.DeveloperName == 'Organisation') {
+            organisation = party;
+        }
+
+        Assert.areEqual(expectedEmail, party.Email__c,
+            'Applicant email should be updated');
+
+        Assert.areEqual('07700900456', party.Phone__c,
+            'Applicant phone should be updated');
+
+        Assert.areEqual(1, party.Addresses__r.size(),
+            'Each party should have exactly one address');
+
+        Address__c address = party.Addresses__r[0];
+
+        Assert.areEqual('25 Reassignment Road',
+            address.Address_Line1__c);
+
+        Assert.areEqual('New Building',
+            address.Address_Line_2__c);
+
+        Assert.areEqual('London',
+            address.Town_City__c);
+
+        Assert.areEqual('Greater London',
+            address.County__c);
+
+        Assert.areEqual('E17 4AA',
+            address.Postcode__c);
+
+        Assert.areEqual('GB',
+            address.Country__c);
+    }
+
+    Assert.isNotNull(individual,
+        'Individual applicant should exist');
+
+    Assert.isNotNull(organisation,
+        'Organisation applicant should exist');
+
+    Assert.areEqual(expectedName, individual.Name,
+        'Individual name should be updated');
+
+    Assert.areEqual(
+        'd3bc90c5-f645-42b5-aa26-b915b7f3687e',
+        individual.Person_Identification__c,
+        'Person identification should be updated'
+    );
+
+    Assert.areEqual('Test Organisation', organisation.Name,
+        'Organisation name should remain unchanged');
+
+    Assert.areEqual(individual.Id, organisation.Representative__c,
+        'Representative relationship should remain unchanged');
+}
+
     
     // ========================================================================
     // TEST SETUP
@@ -1391,6 +1616,56 @@ private class InboundForm_ProcessorTest {
             Assert.areEqual('NWL_ORGANISATION', (String) applicantAddress.get('Application_Party_Identification__c'),
                 'Applicant address should carry NWL_ORGANISATION identifier');
 
+            Assert.isTrue(result.collectionRecords.containsKey('ApplicantContactAddresses'),
+                'ApplicantContactAddresses collection should be processed');
+
+            Assert.areEqual(1, result.collectionRecords.get('ApplicantContactAddresses').size(),
+                'Should produce one applicant contact address');
+
+            Set<Id> applicantPartyIds = new Set<Id>{
+                partiesByName.get('DESNZ').Id,
+                partiesByName.get('ICS Test Coordinator 10').Id 
+            };
+
+            List<Party__c> applicantPartiesWithAddresses = [
+                SELECT Id, Name, Email__c, Phone__c,
+                    (SELECT Id, Address_Line1__c, Address_Line_2__c, Postcode__c
+                     FROM Addresses__r)
+                FROM Party__c
+                WHERE Id IN :applicantPartyIds
+            ];
+
+            Assert.areEqual(2, applicantPartiesWithAddresses.size(),
+                'Both applicant parties should exist');
+
+            for (Party__c party : applicantPartiesWithAddresses) {
+                
+                Assert.areEqual(
+                    (String) applicantParty.get('Email__c'),
+                    party.Email__c,
+                    'Both applicant parties should have same email'
+                );
+
+                Assert.areEqual('07700900123', party.Phone__c,
+                    'Both applicant parties should have same phone');
+
+                Assert.areEqual(1, party.Addresses__r.size(),
+                    'Each applicant party should have one address');
+
+                Assert.areEqual('10 Test Road',
+                    party.Addresses__r[0].Address_Line1__c
+                );
+
+                Assert.areEqual('Test Building',
+                    party.Addresses__r[0].Address_Line_2__c
+                );
+
+                Assert.areEqual('IG1 1AA',
+                    party.Addresses__r[0].Postcode__c
+                );
+
+            }
+
             Assert.isTrue(result.collectionRecords.containsKey('InstalledAssets'),
                 'InstalledAssets collection should be processed from assets.installed_assets');
             List<SObject> installedAssetRecords = result.collectionRecords.get('InstalledAssets');
@@ -1558,6 +1833,418 @@ private static String getBacsPaymentEventJson(String applicationId) {
             '"paymentDate":"2026-10-02"' +
         '}' +
     '}';
+}
+
+
+@IsTest
+static void testProcessRequests_NWLReassignment() {
+
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+    CaseTriggerHelper.disableProcessing();
+    InboundRequestTriggerHelper.disableProcessing();
+
+    try {
+        String appId = 'APP-NWL-REASSIGN-001';
+
+        Case__c testCase = createReassignmentTestCase(
+            appId,
+            'Necessary_Wayleaves',
+            true,
+            true
+        );
+
+        List<Address__c> originalAddresses = [
+            SELECT Id
+            FROM Address__c
+            WHERE Party__r.Case__c = :testCase.Id
+        ];
+
+        Assert.areEqual(2, originalAddresses.size());
+
+        Inbound_Request__c request = new Inbound_Request__c(
+            Payload__c = getReassignmentJson(
+                appId,
+                'NWL',
+                'James Wilson',
+                'james@example.com'
+            ),
+            Status__c = 'Received'
+        );
+
+        insert request;
+
+        Test.startTest();
+
+        Map<Id, InboundForm_Processor.ProcessingResult> results =
+            InboundForm_Processor.processRequests(
+                new List<Inbound_Request__c>{ request }
+            );
+
+        Test.stopTest();
+
+        InboundForm_Processor.ProcessingResult result =
+            results.get(request.Id);
+
+        Assert.isTrue(result.success,
+            'NWL reassignment should succeed: ' + result.errors);
+
+        Assert.areEqual('APPLICATION_REASSIGNED', result.formType);
+
+        assertReassignedParties(
+            testCase.Id,
+            'James Wilson',
+            'james@example.com'
+        );
+
+        Set<Id> originalAddressIds =
+            new Map<Id, Address__c>(originalAddresses).keySet();
+
+        Integer existingAddressCount = [
+            SELECT COUNT()
+            FROM Address__c
+            WHERE Id IN :originalAddressIds
+            AND Address_Line1__c = '25 Reassignment Road'
+        ];
+
+        Assert.areEqual(2, existingAddressCount,
+            'Existing addresses should be updated rather than replaced');
+
+    } finally {
+        CaseTriggerHelper.enableProcessing();
+        InboundRequestTriggerHelper.enableProcessing();
+    }
+}
+
+@IsTest
+static void testProcessRequests_S37Reassignment() {
+
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+    CaseTriggerHelper.disableProcessing();
+    InboundRequestTriggerHelper.disableProcessing();
+
+    try {
+        String appId = 'APP-S37-REASSIGN-001';
+
+        Case__c testCase = createReassignmentTestCase(
+            appId,
+            'Section_37',
+            true,
+            false
+        );
+
+        Inbound_Request__c request = new Inbound_Request__c(
+            Payload__c = getReassignmentJson(
+                appId,
+                'S37',
+                'David Williams',
+                'david@example.com'
+            ),
+            Status__c = 'Received'
+        );
+
+        insert request;
+
+        Test.startTest();
+
+        Map<Id, InboundForm_Processor.ProcessingResult> results =
+            InboundForm_Processor.processRequests(
+                new List<Inbound_Request__c>{ request }
+            );
+
+        Test.stopTest();
+
+        InboundForm_Processor.ProcessingResult result =
+            results.get(request.Id);
+
+        Assert.isTrue(result.success,
+            'S37 reassignment should succeed: ' + result.errors);
+
+        Assert.areEqual('APPLICATION_REASSIGNED', result.formType);
+
+        assertReassignedParties(
+            testCase.Id,
+            'David Williams',
+            'david@example.com'
+        );
+
+    } finally {
+        CaseTriggerHelper.enableProcessing();
+        InboundRequestTriggerHelper.enableProcessing();
+    }
+}
+
+@IsTest
+static void testProcessRequests_BulkReassignment() {
+
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+    CaseTriggerHelper.disableProcessing();
+    InboundRequestTriggerHelper.disableProcessing();
+
+    try {
+        Case__c nwlCase = createReassignmentTestCase(
+            'APP-BULK-NWL',
+            'Necessary_Wayleaves',
+            true,
+            true
+        );
+
+        Case__c s37Case = createReassignmentTestCase(
+            'APP-BULK-S37',
+            'Section_37',
+            false,
+            false
+        );
+
+        List<Inbound_Request__c> requests =
+            new List<Inbound_Request__c>{
+
+            new Inbound_Request__c(
+                Payload__c = getReassignmentJson(
+                    'APP-BULK-NWL',
+                    'NWL',
+                    'James Wilson',
+                    'james@example.com'
+                ),
+                Status__c = 'Received'
+            ),
+
+            new Inbound_Request__c(
+                Payload__c = getReassignmentJson(
+                    'APP-BULK-S37',
+                    'S37',
+                    'David Williams',
+                    'david@example.com'
+                ),
+                Status__c = 'Received'
+            )
+        };
+
+        insert requests;
+
+        Test.startTest();
+
+        Map<Id, InboundForm_Processor.ProcessingResult> results =
+            InboundForm_Processor.processRequests(requests);
+
+        Test.stopTest();
+
+        Assert.areEqual(2, results.size());
+
+        for (Inbound_Request__c request : requests) {
+            Assert.isTrue(
+                results.get(request.Id).success,
+                'Bulk reassignment should succeed: ' +
+                    results.get(request.Id).errors
+            );
+        }
+
+        assertReassignedParties(
+            nwlCase.Id,
+            'James Wilson',
+            'james@example.com'
+        );
+
+        assertReassignedParties(
+            s37Case.Id,
+            'David Williams',
+            'david@example.com'
+        );
+
+    } finally {
+        CaseTriggerHelper.enableProcessing();
+        InboundRequestTriggerHelper.enableProcessing();
+    }
+}
+
+@IsTest
+static void testProcessRequests_ReassignmentValidationErrors() {
+
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+
+    List<Inbound_Request__c> requests =
+        new List<Inbound_Request__c>{
+
+        new Inbound_Request__c(
+            Payload__c = getReassignmentJson(
+                '',
+                'NWL',
+                'James Wilson',
+                'james@example.com'
+            ),
+            Status__c = 'Received'
+        ),
+
+        new Inbound_Request__c(
+            Payload__c = getReassignmentJson(
+                'APP-MISSING-EMAIL',
+                'NWL',
+                'James Wilson',
+                ''
+            ),
+            Status__c = 'Received'
+        ),
+
+        new Inbound_Request__c(
+            Payload__c = getReassignmentJson(
+                'APP-NON-EXISTENT',
+                'NWL',
+                'James Wilson',
+                'james@example.com'
+            ),
+            Status__c = 'Received'
+        )
+    };
+
+    insert requests;
+
+    Test.startTest();
+
+    Map<Id, InboundForm_Processor.ProcessingResult> results =
+        InboundForm_Processor.processRequests(requests);
+
+    Test.stopTest();
+
+    for (Inbound_Request__c request : requests) {
+        Assert.isFalse(
+            results.get(request.Id).success,
+            'Invalid reassignment should fail'
+        );
+    }
+
+    Assert.isTrue(
+        String.join(results.get(requests[0].Id).errors, ' ')
+            .contains('Missing applicationId')
+    );
+
+    Assert.isTrue(
+        String.join(results.get(requests[1].Id).errors, ' ')
+            .contains('Missing applicant email')
+    );
+
+    Assert.isTrue(
+        String.join(results.get(requests[2].Id).errors, ' ')
+            .contains('No Case found')
+    );
+}
+
+@IsTest
+static void testProcessRequests_BulkNWLAddressLinking() {
+
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+    CaseTriggerHelper.disableProcessing();
+    InboundRequestTriggerHelper.disableProcessing();
+
+    try {
+        String firstPayload = getValidNWLJson();
+
+        String secondPayload = firstPayload
+            .replace(
+                'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa03',
+                'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa04'
+            )
+            .replace('NWL00116', 'NWL00117')
+            .replace('10 Test Road', '20 Second Road')
+            .replace('IG1 1AA', 'E17 4AA')
+            .replace(
+                '4646158ml3qvai0b04munb4hle',
+                'TEST-SECOND-PAYMENT'
+            );
+
+        List<Inbound_Request__c> requests =
+            new List<Inbound_Request__c>{
+
+            new Inbound_Request__c(
+                Payload__c = firstPayload,
+                Status__c = 'Received'
+            ),
+
+            new Inbound_Request__c(
+                Payload__c = secondPayload,
+                Status__c = 'Received'
+            )
+        };
+
+        insert requests;
+        
+        Integer existingPartyCount = [
+            SELECT COUNT()
+            FROM Party__c
+            WHERE Case__r.AWS_Application_Id__c IN (
+                'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa03',
+                'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa04'
+            )
+            AND Application_Party_Id__c = 'NWL_ORGANISATION'
+        ];
+
+        Assert.areEqual(0, existingPartyCount,
+            'Requests should not already have been processed');
+
+
+        Test.startTest();
+
+        Map<Id, InboundForm_Processor.ProcessingResult> results =
+            InboundForm_Processor.processRequests(requests);
+
+        Test.stopTest();
+
+        for (Inbound_Request__c request : requests) {
+            Assert.isTrue(
+                results.get(request.Id).success,
+                'NWL submission should succeed: ' +
+                    results.get(request.Id).errors
+            );
+        }
+
+        Set<String> applicationIds = new Set<String>{
+            'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa03',
+            'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa04'
+        };
+
+        List<Party__c> parties = [
+            SELECT Id, Name,
+                Case__r.AWS_Application_Id__c,
+                (SELECT Id, Address_Line1__c, Postcode__c
+                 FROM Addresses__r)
+            FROM Party__c
+            WHERE Case__r.AWS_Application_Id__c IN :applicationIds
+            AND Application_Party_Id__c = 'NWL_ORGANISATION'
+        ];
+
+        Assert.areEqual(4, parties.size(),
+            'Two applicant parties should exist per case');
+
+        for (Party__c party : parties) {
+
+            Assert.areEqual(1, party.Addresses__r.size(),
+                'Each applicant party should have one address');
+
+            Boolean isFirstApplication =
+                party.Case__r.AWS_Application_Id__c ==
+                'b6ed18fa-7c3d-43bf-97b9-a40fc9bffa03';
+
+            Assert.areEqual(
+                isFirstApplication
+                    ? '10 Test Road'
+                    : '20 Second Road',
+                party.Addresses__r[0].Address_Line1__c,
+                'Address must belong to the correct application'
+            );
+
+            Assert.areEqual(
+                isFirstApplication ? 'IG1 1AA' : 'E17 4AA',
+                party.Addresses__r[0].Postcode__c
+            );
+        }
+
+    } finally {
+        CaseTriggerHelper.enableProcessing();
+        InboundRequestTriggerHelper.enableProcessing();
+    }
 }
 
 }

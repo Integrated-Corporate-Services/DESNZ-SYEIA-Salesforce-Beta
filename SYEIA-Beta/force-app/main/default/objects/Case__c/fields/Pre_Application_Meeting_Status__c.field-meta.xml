@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Pre_Application_Meeting_Status__c</fullName>
+    <description>CPO POC: applicant response about a pre-application meeting.</description>
+    <label>Pre-application meeting status</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Had Meeting</fullName>
+                <default>false</default>
+                <label>Had Meeting</label>
+            </value>
+            <value>
+                <fullName>Meeting Requested</fullName>
+                <default>false</default>
+                <label>Meeting Requested</label>
+            </value>
+            <value>
+                <fullName>Not Needed</fullName>
+                <default>false</default>
+                <label>Not Needed</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

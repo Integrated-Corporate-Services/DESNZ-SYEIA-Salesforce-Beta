@@ -29,6 +29,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             normalizeInstalledAssets(records);
             enrichInstalledAssets(parser, records);
             normalizeLandLocation(records);
+			removeEmptyCaseNotes(records);
             InboundForm_Processor.applyPaymentRules(parser, records);
         } catch (Exception e) {
             Logger.error('Error in NWL afterBuild: ' + e.getMessage());
@@ -42,7 +43,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
         // No-op for NWL.
     }
 
-    public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
+     public void afterAllInserts(Id primaryCaseId, Map<String, List<SObject>> insertedRecords) {
         try {
             Case__c caseToUpdate = new Case__c(Id = primaryCaseId);
             Boolean shouldUpdate = false;
@@ -144,7 +145,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
             Logger.setScenario('InboundForm_NWLHandler.afterAllInserts');
             Logger.saveLog();
         }
-    }
+    }    
 
     /**
      * Finds a Party in the inserted records; falls back to the database
@@ -181,7 +182,7 @@ public class InboundForm_NWLHandler implements InboundForm_Processor.IFormHandle
         target.Email__c        = source.Email__c;
         target.Organisation__c = source.Organisation__c;
     }
-
+    
     private static void normalizeApplicationType(Case__c caseRecord) {
         if (!String.isBlank(caseRecord.Application_Type__c)) {
             if (caseRecord.Application_Type__c.equalsIgnoreCase('Existing line')) {
