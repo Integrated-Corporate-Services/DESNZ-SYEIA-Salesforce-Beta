@@ -4,6 +4,7 @@
     <hasActivationRequired>false</hasActivationRequired>
     <label>PSG - Case Officer (Standard User)</label>
     <permissionSets>PS_AWS_API_Integration</permissionSets>
+    <permissionSets>PS_Additional_Payment_Request</permissionSets>
     <permissionSets>PS_Case_Create_Edit</permissionSets>
     <permissionSets>PS_Case_Management_Suite</permissionSets>
     <permissionSets>PS_Case_Manual_Share</permissionSets>
@@ -11,6 +12,8 @@
     <permissionSets>PS_Case_Reassign</permissionSets>
     <permissionSets>PS_Document_Generation</permissionSets>
     <permissionSets>PS_Gov_UK_Notify</permissionSets>
+    <permissionSets>PS_Read_Write_Locked_Case_Notes</permissionSets>
+    <permissionSets>PS_Reports</permissionSets>
     <permissionSets>PS_Withdraw_Case</permissionSets>
     <permissionSets>force__DocGenUser</permissionSets>
     <permissionSets>force__OmniStudioExecution</permissionSets>

@@ -21,13 +21,22 @@ private class AdditionalPaymentControllerTest {
     }
 
     private static final String OFFICER_USERNAME_PREFIX = 'additional.payment.officer@';
+    // The Case Officer permission sets this feature relies on (a subset of PSG_Case_Officer_Standard_User),
+    // assigned individually because a group can't be assigned while it is recalculating after a deploy
+    private static final Set<String> CASE_OFFICER_PERMISSION_SETS = new Set<String>{
+        'PS_Case_Create_Edit',
+        'PS_Case_Management_Suite',
+        'PS_Case_Read',
+        'PS_Additional_Payment_Request'
+    };
 
     @TestSetup
     static void setupData() {
+        User officer;
         // Setup objects (User, PermissionSetAssignment) must be inserted apart from data to avoid mixed DML
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            User officer = new User(
-                ProfileId = [SELECT Id FROM Profile WHERE Name = 'System Administrator' LIMIT 1]
+            officer = new User(
+                ProfileId = [SELECT Id FROM Profile WHERE Name = 'Base Employee' LIMIT 1]
                 .Id,
                 Username = OFFICER_USERNAME_PREFIX + UserInfo.getOrganizationId() + '.test',
                 Email = 'additional.payment.officer@example.com',
@@ -39,19 +48,22 @@ private class AdditionalPaymentControllerTest {
                 LanguageLocaleKey = 'en_US'
             );
             insert officer;
-            Id permissionSetId = [SELECT Id FROM PermissionSet WHERE Name = 'PS_Additional_Payment_Request' LIMIT 1].Id;
-            // Case Officer access to Case and Party fields comes from this group, as for real users
-            Id caseOfficerGroupId = [
+            List<PermissionSetAssignment> assignments = new List<PermissionSetAssignment>();
+            for (PermissionSet permissionSet : [
                 SELECT Id
-                FROM PermissionSetGroup
-                WHERE DeveloperName = 'PSG_Case_Officer_Standard_User'
-                LIMIT 1
-            ]
-            .Id;
-            insert new List<PermissionSetAssignment>{
-                new PermissionSetAssignment(AssigneeId = officer.Id, PermissionSetId = permissionSetId),
-                new PermissionSetAssignment(AssigneeId = officer.Id, PermissionSetGroupId = caseOfficerGroupId)
-            };
+                FROM PermissionSet
+                WHERE Name IN :CASE_OFFICER_PERMISSION_SETS
+            ]) {
+                assignments.add(
+                    new PermissionSetAssignment(AssigneeId = officer.Id, PermissionSetId = permissionSet.Id)
+                );
+            }
+            Assert.areEqual(
+                CASE_OFFICER_PERMISSION_SETS.size(),
+                assignments.size(),
+                'All Case Officer permission sets must exist'
+            );
+            insert assignments;
         }
 
         CaseTriggerHelper.disableProcessing();
@@ -78,12 +90,21 @@ private class AdditionalPaymentControllerTest {
             AWS_Application_Id__c = 'APP-ADDPAY-001'
         );
         insert nwlCase;
+        assignToOfficer(new List<Case__c>{ nwlCase }, officer.Id);
 
         applicationFee.Case__c = nwlCase.Id;
         update applicationFee;
     }
 
-    // Runs as a Case Officer (PSG_Case_Officer_Standard_User) who also holds PS_Additional_Payment_Request for the new Payment__c fields
+    // Case_Before_Save gives new cases to the New_Cases queue; Case Officers work cases assigned to them
+    private static void assignToOfficer(List<Case__c> cases, Id officerId) {
+        for (Case__c c : cases) {
+            c.OwnerId = officerId;
+        }
+        update cases;
+    }
+
+    // Runs as a Case Officer: Base Employee profile with the Case Officer permission sets above
     private static User officer() {
         return [SELECT Id FROM User WHERE Username LIKE :OFFICER_USERNAME_PREFIX + '%' LIMIT 1];
     }
@@ -237,32 +258,36 @@ private class AdditionalPaymentControllerTest {
 
     @IsTest
     static void blockedStatusesPreventRequests() {
-        System.runAs(officer()) {
-            Case__c template = [
-                SELECT DNO__c
-                FROM Case__c
-                WHERE Name = 'NWL00004'
-                LIMIT 1
-            ];
-            List<Case__c> blockedCases = new List<Case__c>();
-            for (String status : AdditionalPaymentService.BLOCKED_CASE_STATUSES) {
-                blockedCases.add(
-                    new Case__c(
-                        Name = 'BLOCKED-' + status,
-                        Case_Type__c = 'Section 37',
-                        Status__c = 'In-Progress',
-                        DNO__c = template.DNO__c
-                    )
-                );
-            }
-            CaseTriggerHelper.disableProcessing();
-            insert blockedCases;
-            // Move into the blocked statuses via update, as the case lock validation rules also evaluate on insert
-            List<String> statuses = new List<String>(AdditionalPaymentService.BLOCKED_CASE_STATUSES);
-            for (Integer i = 0; i < blockedCases.size(); i++) {
-                blockedCases[i].Status__c = statuses[i];
-            }
-            update blockedCases;
+        // Cases are created and assigned by the system user; the officer only works them
+        User caseOfficer = officer();
+        Case__c template = [
+            SELECT DNO__c
+            FROM Case__c
+            WHERE Name = 'NWL00004'
+            LIMIT 1
+        ];
+        List<Case__c> blockedCases = new List<Case__c>();
+        for (String status : AdditionalPaymentService.BLOCKED_CASE_STATUSES) {
+            blockedCases.add(
+                new Case__c(
+                    Name = 'BLOCKED-' + status,
+                    Case_Type__c = 'Section 37',
+                    Status__c = 'In-Progress',
+                    DNO__c = template.DNO__c
+                )
+            );
+        }
+        CaseTriggerHelper.disableProcessing();
+        insert blockedCases;
+        // Move into the blocked statuses via update, as the case lock validation rules also evaluate on insert
+        List<String> statuses = new List<String>(AdditionalPaymentService.BLOCKED_CASE_STATUSES);
+        for (Integer i = 0; i < blockedCases.size(); i++) {
+            blockedCases[i].Status__c = statuses[i];
+            blockedCases[i].OwnerId = caseOfficer.Id;
+        }
+        update blockedCases;
+
+        System.runAs(caseOfficer) {
             CountingSender sender = useCountingSender();
 
             Test.startTest();
@@ -398,16 +423,19 @@ private class AdditionalPaymentControllerTest {
 
     @IsTest
     static void unsupportedCaseTypeIsRejected() {
-        System.runAs(officer()) {
-            Case__c template = [SELECT DNO__c FROM Case__c WHERE Name = 'NWL00004' LIMIT 1];
-            Case__c treeLopping = new Case__c(
-                Name = 'TL00001',
-                Case_Type__c = 'Tree Lopping',
-                Status__c = 'In-Progress',
-                DNO__c = template.DNO__c
-            );
-            CaseTriggerHelper.disableProcessing();
-            insert treeLopping;
+        User caseOfficer = officer();
+        Case__c template = [SELECT DNO__c FROM Case__c WHERE Name = 'NWL00004' LIMIT 1];
+        Case__c treeLopping = new Case__c(
+            Name = 'TL00001',
+            Case_Type__c = 'Tree Lopping',
+            Status__c = 'In-Progress',
+            DNO__c = template.DNO__c
+        );
+        CaseTriggerHelper.disableProcessing();
+        insert treeLopping;
+        assignToOfficer(new List<Case__c>{ treeLopping }, caseOfficer.Id);
+
+        System.runAs(caseOfficer) {
             CountingSender sender = useCountingSender();
 
             try {
@@ -423,20 +451,22 @@ private class AdditionalPaymentControllerTest {
 
     @IsTest
     static void invalidOrReusedSubmissionKeysAreRejected() {
-        System.runAs(officer()) {
-            Id caseId = getCase().Id;
+        User caseOfficer = officer();
+        Id caseId = getCase().Id;
+        Case__c otherCase = new Case__c(
+            Name = 'NWL00005',
+            Case_Type__c = 'Necessary Wayleaves',
+            Status__c = 'In-Progress',
+            DNO__c = [SELECT DNO__c FROM Case__c WHERE Id = :caseId]
+            .DNO__c
+        );
+        CaseTriggerHelper.disableProcessing();
+        insert otherCase;
+        assignToOfficer(new List<Case__c>{ otherCase }, caseOfficer.Id);
+
+        System.runAs(caseOfficer) {
             CountingSender sender = useCountingSender();
             AdditionalPaymentController.submitRequest(caseId, 50.00, 'Fee', SUBMISSION_KEY);
-
-            Case__c otherCase = new Case__c(
-                Name = 'NWL00005',
-                Case_Type__c = 'Necessary Wayleaves',
-                Status__c = 'In-Progress',
-                DNO__c = [SELECT DNO__c FROM Case__c WHERE Id = :caseId]
-                .DNO__c
-            );
-            CaseTriggerHelper.disableProcessing();
-            insert otherCase;
 
             List<String> badKeys = new List<String>{
                 '',
