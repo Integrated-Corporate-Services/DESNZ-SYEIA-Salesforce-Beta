@@ -1855,6 +1855,8 @@ static void testProcessRequests_BacsPaymentEvent_UsesCaseApplicationFeePayment()
             Payment__c = applicationFee.Id
         );
         insert testCase;
+        // Case_Before_Save sets new non-CPO cases to Application Received, so compare against the saved status
+        String statusBefore = [SELECT Status__c FROM Case__c WHERE Id = :testCase.Id].Status__c;
 
         Payment__c additionalPayment = new Payment__c(
             Case__c = testCase.Id,
@@ -1888,7 +1890,7 @@ static void testProcessRequests_BacsPaymentEvent_UsesCaseApplicationFeePayment()
         Assert.isNull(additionalAfter.Payment_Date__c);
 
         Case__c caseAfter = [SELECT Status__c, Payment__c FROM Case__c WHERE Id = :testCase.Id];
-        Assert.areEqual('New', caseAfter.Status__c, 'Case status must not change');
+        Assert.areEqual(statusBefore, caseAfter.Status__c, 'Case status must not change');
         Assert.areEqual(applicationFee.Id, caseAfter.Payment__c);
     } finally {
         CaseTriggerHelper.enableProcessing();
