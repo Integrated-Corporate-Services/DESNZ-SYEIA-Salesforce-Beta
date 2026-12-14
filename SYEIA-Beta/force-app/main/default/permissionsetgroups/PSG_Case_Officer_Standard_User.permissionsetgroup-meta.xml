@@ -12,8 +12,6 @@
     <permissionSets>PS_Case_Reassign</permissionSets>
     <permissionSets>PS_Document_Generation</permissionSets>
     <permissionSets>PS_Gov_UK_Notify</permissionSets>
-    <permissionSets>PS_Read_Write_Locked_Case_Notes</permissionSets>
-    <permissionSets>PS_Reports</permissionSets>
     <permissionSets>PS_Withdraw_Case</permissionSets>
     <permissionSets>force__DocGenUser</permissionSets>
     <permissionSets>force__OmniStudioExecution</permissionSets>
