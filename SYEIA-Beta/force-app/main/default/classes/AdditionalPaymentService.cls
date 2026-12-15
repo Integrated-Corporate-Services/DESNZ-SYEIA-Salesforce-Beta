@@ -9,11 +9,16 @@ public with sharing class AdditionalPaymentService {
     public static final Integer SUBMISSION_KEY_MAX_LENGTH = 64;
     public static final Set<String> BLOCKED_CASE_STATUSES = new Set<String>{ 'Withdrawn', 'Archived', 'Invalid' };
     public static final Set<String> SUPPORTED_CASE_TYPES = new Set<String>{ 'Necessary Wayleaves', 'Section 37' };
+    public static final String REQUEST_PERMISSION = 'Request_Additional_Payment';
+    public static final String VIEW_PERMISSION = 'View_Additional_Payments';
+    public static final String NOT_AUTHORISED_MESSAGE = 'You do not have permission to request additional payments.';
 
     public class ServiceException extends Exception {
     }
 
     public class RequestContext {
+        @AuraEnabled
+        public Boolean isAuthorised;
         @AuraEnabled
         public Boolean isAvailable;
         @AuraEnabled
@@ -46,9 +51,24 @@ public with sharing class AdditionalPaymentService {
         public String status;
     }
 
+    // Case Officers and Decision Managers (PS_Additional_Payment_Request) hold this permission
+    public static Boolean hasPermission() {
+        return FeatureManagement.checkPermission(REQUEST_PERMISSION);
+    }
+
+    // Requesters plus read-only PINS/PEDW users (PS_Additional_Payment_Read) hold this permission
+    public static Boolean hasViewPermission() {
+        return FeatureManagement.checkPermission(VIEW_PERMISSION);
+    }
+
     public static RequestContext getRequestContext(Id caseId) {
-        Case__c caseRecord = getCase(caseId);
         RequestContext context = new RequestContext();
+        context.isAuthorised = hasPermission();
+        if (!context.isAuthorised) {
+            context.isAvailable = false;
+            return context;
+        }
+        Case__c caseRecord = getCase(caseId);
         context.caseStatus = caseRecord.Status__c;
         context.isAvailable = !BLOCKED_CASE_STATUSES.contains(caseRecord.Status__c);
         context.applicantEmail = getApplicantEmail(caseRecord);
@@ -56,6 +76,10 @@ public with sharing class AdditionalPaymentService {
     }
 
     public static SubmissionResult submit(Id caseId, Decimal amount, String description, String submissionKey) {
+        // Checked before any query, save or publish, so an unauthorised user can never create or send a request
+        if (!hasPermission()) {
+            throw new ServiceException(NOT_AUTHORISED_MESSAGE);
+        }
         if (String.isBlank(submissionKey) || submissionKey.length() > SUBMISSION_KEY_MAX_LENGTH) {
             throw new ServiceException('The request could not be sent. Close this window and try again.');
         }
@@ -162,7 +186,8 @@ public with sharing class AdditionalPaymentService {
 
     public static List<AdditionalPaymentRequest> getRequests(Id caseId) {
         List<AdditionalPaymentRequest> requests = new List<AdditionalPaymentRequest>();
-        if (caseId == null) {
+        // Users without the view permission see nothing rather than an error
+        if (caseId == null || !hasViewPermission()) {
             return requests;
         }
         Integer requestNumber = 0;

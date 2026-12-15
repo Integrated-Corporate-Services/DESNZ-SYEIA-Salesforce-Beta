@@ -14,6 +14,10 @@
             </p>
         </template>
 
+        <template lwc:if={isNotAuthorised}>
+            <p class="unavailable-message" data-id="not-authorised-message">{notAuthorisedMessage}</p>
+        </template>
+
         <template lwc:if={showBanner}>
             <p class="error-banner slds-m-bottom_medium" role="alert" data-id="banner">{bannerMessage}</p>
         </template>
@@ -83,7 +87,7 @@
         </template>
 
         <div slot="footer">
-            <template lwc:if={isUnavailable}>
+            <template lwc:if={showCloseOnly}>
                 <lightning-button label="Close" onclick={handleCancel} data-id="close"></lightning-button>
             </template>
             <template lwc:if={isFormStep}>

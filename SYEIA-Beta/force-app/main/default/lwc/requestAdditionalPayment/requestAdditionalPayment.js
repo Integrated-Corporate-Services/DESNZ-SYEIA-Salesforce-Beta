@@ -10,12 +10,14 @@ import submitRequest from '@salesforce/apex/AdditionalPaymentController.submitRe
 const STEP_FORM = 'form';
 const STEP_REVIEW = 'review';
 const STEP_UNAVAILABLE = 'unavailable';
+const STEP_NOT_AUTHORISED = 'notAuthorised';
 
 export const DESCRIPTION_MAX_LENGTH = 255;
 export const MESSAGES = {
     requestTitle: 'Request additional payment',
     reviewTitle: 'Review additional payment request',
     unavailableTitle: 'Additional payment request unavailable',
+    notAuthorised: 'You do not have permission to request additional payments.',
     completeEveryField: 'You must complete every field before you can continue.',
     amountMissing: 'Enter the amount payable',
     amountNotPositive: 'Enter an amount greater than 0',
@@ -92,6 +94,10 @@ export default class RequestAdditionalPayment extends LightningElement {
             const context = await getRequestContext({ caseId: this._recordId });
             this.caseStatus = context.caseStatus;
             this.applicantEmail = context.applicantEmail;
+            if (context.isAuthorised === false) {
+                this.step = STEP_NOT_AUTHORISED;
+                return;
+            }
             this.step = context.isAvailable ? STEP_FORM : STEP_UNAVAILABLE;
             if (context.isAvailable && !context.applicantEmail) {
                 this.bannerMessage = MESSAGES.noApplicantEmail;
@@ -104,7 +110,7 @@ export default class RequestAdditionalPayment extends LightningElement {
     }
 
     get header() {
-        if (this.step === STEP_UNAVAILABLE) {
+        if (this.step === STEP_UNAVAILABLE || this.step === STEP_NOT_AUTHORISED) {
             return MESSAGES.unavailableTitle;
         }
         return this.step === STEP_REVIEW ? MESSAGES.reviewTitle : MESSAGES.requestTitle;
@@ -122,8 +128,20 @@ export default class RequestAdditionalPayment extends LightningElement {
         return !this.isLoading && this.step === STEP_UNAVAILABLE;
     }
 
+    get isNotAuthorised() {
+        return !this.isLoading && this.step === STEP_NOT_AUTHORISED;
+    }
+
+    get notAuthorisedMessage() {
+        return MESSAGES.notAuthorised;
+    }
+
+    get showCloseOnly() {
+        return this.isUnavailable || this.isNotAuthorised;
+    }
+
     get showBanner() {
-        return !this.isLoading && !this.isUnavailable && !!this.bannerMessage;
+        return !this.isLoading && !this.showCloseOnly && !!this.bannerMessage;
     }
 
     get charactersLeftText() {

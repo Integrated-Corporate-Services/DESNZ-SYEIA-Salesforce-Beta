@@ -65,6 +65,15 @@ private class AdditionalPaymentControllerTest {
                 'All Case Officer permission sets must exist'
             );
             insert assignments;
+            // Granted directly so the tests don't depend on the custom permissions and permission set
+            // being linked when both are deployed in the same transaction
+            grantCustomPermissions(
+                officer.Id,
+                new List<String>{
+                    AdditionalPaymentService.REQUEST_PERMISSION,
+                    AdditionalPaymentService.VIEW_PERMISSION
+                }
+            );
         }
 
         CaseTriggerHelper.disableProcessing();
@@ -510,10 +519,11 @@ private class AdditionalPaymentControllerTest {
         }
     }
 
+    // Has the request permission but no record or field access: refused with a friendly message
     @IsTest
     static void userWithoutAccessGetsSafeMessage() {
         Id caseId = getCase().Id;
-        User noAccess = createNoAccessUser();
+        User noAccess = createLowAccessUser(new List<String>{ AdditionalPaymentService.REQUEST_PERMISSION }, null);
         CountingSender sender = useCountingSender();
 
         System.runAs(noAccess) {
@@ -532,11 +542,105 @@ private class AdditionalPaymentControllerTest {
         Assert.areEqual(0, sender.calls);
     }
 
-    // Covers the controller's unexpected-error handling: user-mode queries on Payment__c fail for a user without access
+    // No access: neither permission
+    @IsTest
+    static void userWithoutPermissionCannotCreateOrPublishRequests() {
+        Id caseId = getCase().Id;
+        User unauthorised = createLowAccessUser(new List<String>(), null);
+        CountingSender sender = useCountingSender();
+
+        System.runAs(unauthorised) {
+            try {
+                AdditionalPaymentController.submitRequest(caseId, 50.00, 'Fee', SUBMISSION_KEY);
+                Assert.fail('Expected a user without the permission to be refused');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentService.NOT_AUTHORISED_MESSAGE, e.getMessage());
+            }
+
+            AdditionalPaymentService.RequestContext context = AdditionalPaymentController.getRequestContext(caseId);
+            Assert.isFalse(context.isAuthorised);
+            Assert.isFalse(context.isAvailable);
+            Assert.isNull(context.applicantEmail, 'No case data is returned without the permission');
+
+            Assert.isTrue(
+                AdditionalPaymentController.getAdditionalPayments(caseId).isEmpty(),
+                'No error and no data without the view permission'
+            );
+        }
+
+        Assert.areEqual(0, sender.calls, 'Nothing must be sent to AWS');
+        Assert.isTrue(AdditionalPaymentGateway.publishedEvents.isEmpty(), 'No event must be published');
+        Assert.areEqual(0, countAdditionalPayments(), 'No payment record must be created');
+    }
+
+    // Request access: Case Officers and Decision Managers
+    @IsTest
+    static void caseOfficerIsAuthorised() {
+        System.runAs(officer()) {
+            Assert.isTrue(AdditionalPaymentService.hasPermission());
+            Assert.isTrue(AdditionalPaymentService.hasViewPermission());
+            Assert.isTrue(AdditionalPaymentController.getRequestContext(getCase().Id).isAuthorised);
+        }
+    }
+
+    // Read-only access: PINS and PEDW (PS_Additional_Payment_Read)
+    @IsTest
+    static void readOnlyUserCanViewButNotRequest() {
+        Id caseId = getCase().Id;
+        User viewer = createLowAccessUser(
+            new List<String>{ AdditionalPaymentService.VIEW_PERMISSION },
+            'PS_Additional_Payment_Read'
+        );
+        // Case__c read only, as PINS/PEDW users get from PS_PINS_PEDW_Permissions in their group; the user-mode
+        // query filters Payment__c by its Case__c lookup, which needs read access to Case__c
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            grantObjectRead(viewer.Id, 'Case__c');
+        }
+
+        AdditionalPaymentService.SubmissionResult raised;
+        System.runAs(officer()) {
+            useCountingSender();
+            raised = AdditionalPaymentController.submitRequest(caseId, 1250.00, 'PINS hearing fee', SUBMISSION_KEY);
+        }
+        // Payment__c is private; in an org PINS/PEDW users get record access through sharing
+        insert new Payment__Share(ParentId = raised.paymentId, UserOrGroupId = viewer.Id, AccessLevel = 'Read');
+        CountingSender sender = useCountingSender();
+        Integer publishedBefore = AdditionalPaymentGateway.publishedEvents.size();
+
+        System.runAs(viewer) {
+            Assert.isFalse(AdditionalPaymentService.hasPermission());
+            Assert.isTrue(AdditionalPaymentService.hasViewPermission());
+
+            List<AdditionalPaymentService.AdditionalPaymentRequest> requests = AdditionalPaymentController.getAdditionalPayments(
+                caseId
+            );
+            Assert.areEqual(1, requests.size());
+            Assert.areEqual('alex.smith@applicant.co.uk', requests[0].applicantEmail);
+            Assert.areEqual(1250.00, requests[0].amount);
+            Assert.areEqual('PINS hearing fee', requests[0].description);
+            Assert.areEqual(Date.today(), requests[0].requestedDate);
+            Assert.areEqual('Additional payment requested', requests[0].status);
+
+            try {
+                AdditionalPaymentController.submitRequest(caseId, 10.00, 'Fee', SUBMISSION_KEY + 'viewer');
+                Assert.fail('Read-only users must not be able to request a payment');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentService.NOT_AUTHORISED_MESSAGE, e.getMessage());
+            }
+            Assert.isFalse(AdditionalPaymentController.getRequestContext(caseId).isAuthorised);
+        }
+
+        Assert.areEqual(0, sender.calls, 'Nothing must be sent to AWS by a read-only user');
+        Assert.areEqual(publishedBefore, AdditionalPaymentGateway.publishedEvents.size(), 'No new event');
+        Assert.areEqual(1, countAdditionalPayments(), 'Only the officer request exists');
+    }
+
+    // Covers the controller's unexpected-error handling: user-mode queries on Payment__c fail for a user
+    // who has the permission but no field access
     @IsTest
     static void unexpectedErrorOnSubmitReturnsGenericMessage() {
         Id caseId = getCase().Id;
-        User noAccess = createNoAccessUser();
+        User noAccess = createLowAccessUser(new List<String>{ AdditionalPaymentService.REQUEST_PERMISSION }, null);
         CountingSender sender = useCountingSender();
 
         System.runAs(noAccess) {
@@ -555,7 +659,7 @@ private class AdditionalPaymentControllerTest {
     @IsTest
     static void unexpectedErrorOnListReturnsGenericMessage() {
         Id caseId = getCase().Id;
-        User noAccess = createNoAccessUser();
+        User noAccess = createLowAccessUser(new List<String>{ AdditionalPaymentService.VIEW_PERMISSION }, null);
 
         System.runAs(noAccess) {
             try {
@@ -567,28 +671,84 @@ private class AdditionalPaymentControllerTest {
         }
     }
 
-    private static User createNoAccessUser() {
-        List<Profile> profiles = [
-            SELECT Id
-            FROM Profile
-            WHERE Name IN ('Minimum Access - Salesforce', 'Standard User')
-            ORDER BY Name
-            LIMIT 1
-        ];
-        Assert.isFalse(profiles.isEmpty(), 'A low-access profile is required for this test');
+    // Low-access user with only the given custom permissions and, optionally, one permission set
+    private static User createLowAccessUser(List<String> customPermissions, String permissionSetName) {
+        User lowAccess;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            List<Profile> profiles = [
+                SELECT Id
+                FROM Profile
+                WHERE Name IN ('Minimum Access - Salesforce', 'Standard User')
+                ORDER BY Name
+                LIMIT 1
+            ];
+            Assert.isFalse(profiles.isEmpty(), 'A low-access profile is required for this test');
+            String unique = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
+            lowAccess = new User(
+                ProfileId = profiles[0].Id,
+                Username = 'low.access.' + unique + '@example.com.syeia',
+                Email = 'low.access@example.com',
+                LastName = 'LowAccess',
+                Alias = 'lowacc',
+                TimeZoneSidKey = 'Europe/London',
+                LocaleSidKey = 'en_GB',
+                EmailEncodingKey = 'UTF-8',
+                LanguageLocaleKey = 'en_US'
+            );
+            insert lowAccess;
+            if (permissionSetName != null) {
+                insert new PermissionSetAssignment(
+                    AssigneeId = lowAccess.Id,
+                    PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = :permissionSetName LIMIT 1]
+                    .Id
+                );
+            }
+            grantCustomPermissions(lowAccess.Id, customPermissions);
+        }
+        return lowAccess;
+    }
+
+    // Grants read on one object only (no fields, no View All); call within a System.runAs block
+    private static void grantObjectRead(Id userId, String objectName) {
         String unique = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
-        User noAccess = new User(
-            ProfileId = profiles[0].Id,
-            Username = 'no.access.' + unique + '@example.com.syeia',
-            Email = 'no.access@example.com',
-            LastName = 'NoAccess',
-            Alias = 'noacc',
-            TimeZoneSidKey = 'Europe/London',
-            LocaleSidKey = 'en_GB',
-            EmailEncodingKey = 'UTF-8',
-            LanguageLocaleKey = 'en_US'
+        PermissionSet holder = new PermissionSet(
+            Name = 'Test_Object_Read_' + unique,
+            Label = 'Test Object Read ' + unique
         );
-        insert noAccess;
-        return noAccess;
+        insert holder;
+        insert new ObjectPermissions(
+            ParentId = holder.Id,
+            SobjectType = objectName,
+            PermissionsRead = true,
+            PermissionsCreate = false,
+            PermissionsEdit = false,
+            PermissionsDelete = false,
+            PermissionsViewAllRecords = false,
+            PermissionsModifyAllRecords = false
+        );
+        insert new PermissionSetAssignment(AssigneeId = userId, PermissionSetId = holder.Id);
+    }
+    // Grants custom permissions through a permission set created in the test; call within a System.runAs block
+    private static void grantCustomPermissions(Id userId, List<String> customPermissions) {
+        if (customPermissions.isEmpty()) {
+            return;
+        }
+        String unique = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
+        PermissionSet holder = new PermissionSet(
+            Name = 'Test_Additional_Payment_' + unique,
+            Label = 'Test Additional Payment ' + unique
+        );
+        insert holder;
+        List<SetupEntityAccess> grants = new List<SetupEntityAccess>();
+        for (CustomPermission permission : [
+            SELECT Id
+            FROM CustomPermission
+            WHERE DeveloperName IN :customPermissions
+        ]) {
+            grants.add(new SetupEntityAccess(ParentId = holder.Id, SetupEntityId = permission.Id));
+        }
+        Assert.areEqual(customPermissions.size(), grants.size(), 'All custom permissions must exist');
+        insert grants;
+        insert new PermissionSetAssignment(AssigneeId = userId, PermissionSetId = holder.Id);
     }
 }

@@ -220,6 +220,18 @@ describe('c-request-additional-payment', () => {
         expect(query(element, 'close')).not.toBeNull();
     });
 
+    it('shows a permission message without the form for users who cannot request payments', async () => {
+        const element = await renderAction({ isAuthorised: false, isAvailable: false });
+
+        expect(panelHeader(element)).toBe(MESSAGES.unavailableTitle);
+        expect(query(element, 'not-authorised-message').textContent).toBe(MESSAGES.notAuthorised);
+        expect(query(element, 'banner')).toBeNull();
+        expect(query(element, 'amount')).toBeNull();
+        expect(query(element, 'continue')).toBeNull();
+        expect(query(element, 'close')).not.toBeNull();
+        expect(submitRequest).not.toHaveBeenCalled();
+    });
+
     it('blocks continuing when the case has no applicant contact email', async () => {
         const element = await renderAction({
             isAvailable: true,

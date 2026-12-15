@@ -166,6 +166,13 @@
                         </valueListItems>
                         <valueListItems>
                             <value>Case__c.Request_Additional_Payment</value>
+                            <visibilityRule>
+                                <criteria>
+                                    <leftValue>{!$Permission.CustomPermission.Request_Additional_Payment}</leftValue>
+                                    <operator>EQUAL</operator>
+                                    <rightValue>true</rightValue>
+                                </criteria>
+                            </visibilityRule>
                         </valueListItems>
                         <valueListItems>
                             <value>Case__c.Send_S37_Letter</value>
@@ -1419,6 +1426,13 @@
             <componentInstance>
                 <componentName>additionalPaymentRequests</componentName>
                 <identifier>c_additionalPaymentRequests</identifier>
+                <visibilityRule>
+                    <criteria>
+                        <leftValue>{!$Permission.CustomPermission.View_Additional_Payments}</leftValue>
+                        <operator>EQUAL</operator>
+                        <rightValue>true</rightValue>
+                    </criteria>
+                </visibilityRule>
             </componentInstance>
         </itemInstances>
         <itemInstances>

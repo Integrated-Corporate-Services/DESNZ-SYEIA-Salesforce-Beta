@@ -4,6 +4,14 @@
         <apexClass>AdditionalPaymentController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Request_Additional_Payment</name>
+    </customPermissions>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>View_Additional_Payments</name>
+    </customPermissions>
     <description>Lets Case Officers raise and view additional payment requests.</description>
     <fieldPermissions>
         <editable>true</editable>
