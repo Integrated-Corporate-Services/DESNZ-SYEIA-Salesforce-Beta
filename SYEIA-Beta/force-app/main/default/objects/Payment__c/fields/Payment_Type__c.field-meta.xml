@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Payment_Type__c</fullName>
+    <description>Distinguishes additional payment requests raised by a Case Officer from the application fee payment. Blank is treated as the application fee.</description>
+    <label>Payment Type</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Application fee</fullName>
+                <default>false</default>
+                <label>Application fee</label>
+            </value>
+            <value>
+                <fullName>Additional payment</fullName>
+                <default>false</default>
+                <label>Additional payment</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

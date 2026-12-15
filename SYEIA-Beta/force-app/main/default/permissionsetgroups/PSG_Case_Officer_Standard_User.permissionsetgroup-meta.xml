@@ -4,6 +4,7 @@
     <hasActivationRequired>false</hasActivationRequired>
     <label>PSG - Case Officer (Standard User)</label>
     <permissionSets>PS_AWS_API_Integration</permissionSets>
+    <permissionSets>PS_Additional_Payment_Request</permissionSets>
     <permissionSets>PS_Case_Create_Edit</permissionSets>
     <permissionSets>PS_Case_Management_Suite</permissionSets>
     <permissionSets>PS_Case_Manual_Share</permissionSets>

@@ -208,7 +208,7 @@ public with sharing class InboundForm_Processor {
             // Find Case using AWS Application Id
                 cases = [
                 SELECT Id,
-                    AWS_Application_Id__c,Payment_Date__c
+                    AWS_Application_Id__c,Payment_Date__c,Payment__c
                 FROM Case__c
                 WHERE AWS_Application_Id__c = :applicationId
                 LIMIT 1
@@ -225,17 +225,36 @@ public with sharing class InboundForm_Processor {
 
             Case__c parentCase = cases[0];
 
-            // Find existing Payment record
-            List<Payment__c> existingPayments = [
-                SELECT Id,
-                    Case__c,
-                    Total_Amount__c,
-                    Status__c,
-                    Payment_Date__c
-                FROM Payment__c
-                WHERE Case__c = :parentCase.Id
-                LIMIT 1
-            ];
+            // Only the application fee payment is updated here; additional payment requests are never touched
+            List<Payment__c> existingPayments;
+            if (parentCase.Payment__c != null)
+            {
+                existingPayments = [
+                    SELECT Id,
+                        Case__c,
+                        Total_Amount__c,
+                        Status__c,
+                        Payment_Date__c
+                    FROM Payment__c
+                    WHERE Id = :parentCase.Payment__c
+                    LIMIT 1
+                ];
+            }
+            else
+            {
+                existingPayments = [
+                    SELECT Id,
+                        Case__c,
+                        Total_Amount__c,
+                        Status__c,
+                        Payment_Date__c
+                    FROM Payment__c
+                    WHERE Case__c = :parentCase.Id
+                    AND Payment_Type__c != :AdditionalPaymentService.PAYMENT_TYPE_ADDITIONAL
+                    ORDER BY CreatedDate ASC
+                    LIMIT 1
+                ];
+            }
 
             if (existingPayments.isEmpty())
             {

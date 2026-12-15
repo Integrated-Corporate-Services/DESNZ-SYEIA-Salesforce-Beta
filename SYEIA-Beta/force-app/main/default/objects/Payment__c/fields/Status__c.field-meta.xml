@@ -13,6 +13,11 @@
                 <default>false</default>
                 <label>success</label>
             </value>
+            <value>
+                <fullName>Additional payment requested</fullName>
+                <default>false</default>
+                <label>Additional payment requested</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
