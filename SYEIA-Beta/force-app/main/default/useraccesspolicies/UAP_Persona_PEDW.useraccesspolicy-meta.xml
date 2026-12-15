@@ -4,7 +4,8 @@
     <description>Used to grant PEDW required access.</description>
     <masterLabel>UAP - Persona PEDW</masterLabel>
     <order>70</order>
-    <status>Design</status>
+    <status>Active</status>
+    <triggerType>CreateAndUpdate</triggerType>
     <userAccessPolicyActions>
         <action>Grant</action>
         <target>PSG_PEDW</target>
@@ -13,7 +14,7 @@
     <userAccessPolicyFilters>
         <operation>equals</operation>
         <sortOrder>1</sortOrder>
-        <target>Base Employee</target>
+        <target>base employee</target>
         <type>Profile</type>
     </userAccessPolicyFilters>
     <userAccessPolicyFilters>
