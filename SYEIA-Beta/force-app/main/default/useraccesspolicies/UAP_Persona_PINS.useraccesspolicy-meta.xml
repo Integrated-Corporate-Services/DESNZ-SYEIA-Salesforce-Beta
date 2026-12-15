@@ -4,17 +4,28 @@
     <description>Used to grant PINS required access.</description>
     <masterLabel>UAP - Persona PINS</masterLabel>
     <order>60</order>
-    <status>Design</status>
+    <status>Active</status>
+    <triggerType>CreateAndUpdate</triggerType>
     <userAccessPolicyActions>
         <action>Grant</action>
         <target>PSG_PINS</target>
         <type>PermissionSetGroup</type>
     </userAccessPolicyActions>
+    <userAccessPolicyActions>
+        <action>Grant</action>
+        <target>PINS_PEWD</target>
+        <type>Queue</type>
+    </userAccessPolicyActions>
+    <userAccessPolicyActions>
+        <action>Grant</action>
+        <target>PG_External_PINS</target>
+        <type>Group</type>
+    </userAccessPolicyActions>
     <userAccessPolicyFilters>
         <operation>equals</operation>
         <sortOrder>1</sortOrder>
-        <target>Base Employee</target>
-        <type>Profile</type>
+        <target>TestPartnerAccountPartnerUser</target>
+        <type>UserRole</type>
     </userAccessPolicyFilters>
     <userAccessPolicyFilters>
         <columnName>Persona__c</columnName>
