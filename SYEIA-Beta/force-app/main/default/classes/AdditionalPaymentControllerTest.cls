@@ -513,6 +513,61 @@ private class AdditionalPaymentControllerTest {
     @IsTest
     static void userWithoutAccessGetsSafeMessage() {
         Id caseId = getCase().Id;
+        User noAccess = createNoAccessUser();
+        CountingSender sender = useCountingSender();
+
+        System.runAs(noAccess) {
+            try {
+                AdditionalPaymentController.getRequestContext(caseId);
+                Assert.fail('Expected a user without access to be refused');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(
+                    e.getMessage().contains('do not have access') || e.getMessage().contains('could not be found'),
+                    'Message must be user-friendly, not a system error: ' + e.getMessage()
+                );
+                Assert.isFalse(e.getMessage().contains('Exception'), e.getMessage());
+            }
+        }
+
+        Assert.areEqual(0, sender.calls);
+    }
+
+    // Covers the controller's unexpected-error handling: user-mode queries on Payment__c fail for a user without access
+    @IsTest
+    static void unexpectedErrorOnSubmitReturnsGenericMessage() {
+        Id caseId = getCase().Id;
+        User noAccess = createNoAccessUser();
+        CountingSender sender = useCountingSender();
+
+        System.runAs(noAccess) {
+            try {
+                AdditionalPaymentController.submitRequest(caseId, 50.00, 'Fee', SUBMISSION_KEY);
+                Assert.fail('Expected the request to fail for a user without access');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentController.UNEXPECTED_ERROR, e.getMessage());
+            }
+        }
+
+        Assert.areEqual(0, sender.calls, 'Nothing must be sent to AWS');
+        Assert.areEqual(0, countAdditionalPayments());
+    }
+
+    @IsTest
+    static void unexpectedErrorOnListReturnsGenericMessage() {
+        Id caseId = getCase().Id;
+        User noAccess = createNoAccessUser();
+
+        System.runAs(noAccess) {
+            try {
+                AdditionalPaymentController.getAdditionalPayments(caseId);
+                Assert.fail('Expected listing to fail for a user without access');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentController.UNEXPECTED_ERROR, e.getMessage());
+            }
+        }
+    }
+
+    private static User createNoAccessUser() {
         List<Profile> profiles = [
             SELECT Id
             FROM Profile
@@ -534,21 +589,6 @@ private class AdditionalPaymentControllerTest {
             LanguageLocaleKey = 'en_US'
         );
         insert noAccess;
-        CountingSender sender = useCountingSender();
-
-        System.runAs(noAccess) {
-            try {
-                AdditionalPaymentController.getRequestContext(caseId);
-                Assert.fail('Expected a user without access to be refused');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(
-                    e.getMessage().contains('do not have access') || e.getMessage().contains('could not be found'),
-                    'Message must be user-friendly, not a system error: ' + e.getMessage()
-                );
-                Assert.isFalse(e.getMessage().contains('Exception'), e.getMessage());
-            }
-        }
-
-        Assert.areEqual(0, sender.calls);
+        return noAccess;
     }
 }
