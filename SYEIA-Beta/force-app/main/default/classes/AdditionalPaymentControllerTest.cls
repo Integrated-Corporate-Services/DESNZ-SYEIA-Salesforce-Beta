@@ -9,14 +9,15 @@ private class AdditionalPaymentControllerTest {
             calls++;
             lastRequest = request;
             AdditionalPaymentGateway.Result result = new AdditionalPaymentGateway.Result();
-            result.externalReference = 'REF-' + calls;
+            result.sourceEventId = 'REF-' + calls;
             return result;
         }
     }
 
+    // Simulates the event not being queued (EventBus.publish rejected)
     private class FailingSender implements AdditionalPaymentGateway.Sender {
         public AdditionalPaymentGateway.Result send(AdditionalPaymentGateway.Request request) {
-            throw new CalloutException('AWS unavailable');
+            throw new AdditionalPaymentGateway.GatewayException('Event was not queued');
         }
     }
 
@@ -237,22 +238,38 @@ private class AdditionalPaymentControllerTest {
     }
 
     @IsTest
-    static void defaultStubCannotSucceedInProduction() {
+    static void submitQueuesAdditionalPaymentEventForAws() {
         System.runAs(officer()) {
             Id caseId = getCase().Id;
-            upsert new AWS_EndPoints__c(SetupOwnerId = UserInfo.getOrganizationId(), Allow_Stub_Submission__c = true);
-            AdditionalPaymentGateway.isSandboxOverride = false;
 
             Test.startTest();
-            try {
-                AdditionalPaymentController.submitRequest(caseId, 50, 'Fee', SUBMISSION_KEY);
-                Assert.fail('Expected the production stub to fail');
-            } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('could not be sent'), e.getMessage());
-            }
+            AdditionalPaymentService.SubmissionResult result = AdditionalPaymentController.submitRequest(
+                caseId,
+                1250.00,
+                'PINS hearing fee',
+                SUBMISSION_KEY
+            );
             Test.stopTest();
 
-            Assert.areEqual(0, countAdditionalPayments());
+            Payment__c saved = [
+                SELECT Applicant_Contact_Email__c, Total_Amount__c, Description__c, Requested_Date__c
+                FROM Payment__c
+                WHERE Id = :result.paymentId
+            ];
+            Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size(), 'One event per request');
+            Additional_Payment_Request_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
+            Assert.areEqual(SUBMISSION_KEY, event.Payment_Request_Id__c);
+            Assert.areEqual(String.valueOf(caseId), event.Case__c);
+            Assert.areEqual('APP-ADDPAY-001', event.AWS_Application_Id__c);
+
+            Map<String, Object> envelope = (Map<String, Object>) System.JSON.deserializeUntyped(event.Payload__c);
+            Assert.areEqual('NWL', envelope.get('applicationType'));
+            Map<String, Object> payload = (Map<String, Object>) envelope.get('payload');
+            Assert.areEqual(saved.Applicant_Contact_Email__c, payload.get('applicantContactEmail'));
+            Assert.areEqual(saved.Total_Amount__c, (Decimal) payload.get('amountPayable'));
+            Assert.areEqual(saved.Description__c, payload.get('invoiceDescription'));
+            Assert.areEqual(String.valueOf(saved.Requested_Date__c), payload.get('requestedDate'));
+            Assert.areEqual('ADDITIONAL_PAYMENT_REQUESTED', payload.get('paymentStatus'));
         }
     }
 

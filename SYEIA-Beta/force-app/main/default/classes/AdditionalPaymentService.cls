@@ -97,22 +97,6 @@ public with sharing class AdditionalPaymentService {
             throw new ServiceException('There is no applicant contact email on this Case.');
         }
 
-        AdditionalPaymentGateway.Request request = new AdditionalPaymentGateway.Request();
-        request.caseId = caseRecord.Id;
-        request.awsApplicationId = caseRecord.AWS_Application_Id__c;
-        request.applicantEmail = applicantEmail;
-        request.amount = amount;
-        request.description = trimmedDescription;
-        request.submissionKey = submissionKey;
-
-        // Callout happens before any DML; nothing is saved unless AWS accepts the request
-        try {
-            AdditionalPaymentGateway.getSender().send(request);
-        } catch (Exception e) {
-            logError('Additional payment request not sent for Case ' + caseRecord.Id + ': ' + e.getMessage());
-            throw new ServiceException('The additional payment request could not be sent. Try again later.');
-        }
-
         Payment__c payment = new Payment__c(
             Case__c = caseRecord.Id,
             Payment_Type__c = PAYMENT_TYPE_ADDITIONAL,
@@ -124,6 +108,8 @@ public with sharing class AdditionalPaymentService {
             Submission_Key__c = submissionKey
         );
 
+        // The event is Publish After Commit, so it is only sent to AWS if this transaction commits
+        Savepoint beforeSave = Database.setSavepoint();
         try {
             Database.insert(payment, AccessLevel.USER_MODE);
         } catch (DmlException e) {
@@ -134,8 +120,38 @@ public with sharing class AdditionalPaymentService {
                     return raced;
                 }
             }
-            logError('Additional payment request sent but not saved for Case ' + caseRecord.Id + ': ' + e.getMessage());
+            logError('Additional payment request not saved for Case ' + caseRecord.Id + ': ' + e.getMessage());
             throw new ServiceException('The additional payment request could not be saved. Try again.');
+        }
+
+        AdditionalPaymentGateway.Request request = new AdditionalPaymentGateway.Request();
+        request.paymentId = payment.Id;
+        request.caseId = caseRecord.Id;
+        request.caseType = caseRecord.Case_Type__c;
+        request.awsApplicationId = caseRecord.AWS_Application_Id__c;
+        request.applicantEmail = applicantEmail;
+        request.amount = amount;
+        request.description = trimmedDescription;
+        request.requestedDate = payment.Requested_Date__c;
+        request.status = payment.Status__c;
+        request.submissionKey = submissionKey;
+        request.createdById = UserInfo.getUserId();
+        request.createdDate = [SELECT CreatedDate FROM Payment__c WHERE Id = :payment.Id].CreatedDate;
+
+        try {
+            AdditionalPaymentGateway.getSender().send(request);
+        } catch (Exception e) {
+            // Not queued for AWS: undo the save so nothing is recorded as requested
+            Database.rollback(beforeSave);
+            logError(
+                'Additional payment request not queued for AWS, payment rolled back. Case ' +
+                    caseRecord.Id +
+                    ', paymentRequestId=' +
+                    submissionKey +
+                    ': ' +
+                    e.getMessage()
+            );
+            throw new ServiceException('The additional payment request could not be sent. Try again later.');
         }
 
         SubmissionResult result = new SubmissionResult();
