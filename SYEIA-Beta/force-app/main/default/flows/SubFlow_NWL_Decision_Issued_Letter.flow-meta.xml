@@ -13,31 +13,21 @@
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientAddresses</name>
-            <value>
-                <collectionElements>
-                    <elementReference>toEmailAddressList</elementReference>
-                </collectionElements>
-            </value>
+            <value/>
         </inputParameters>
         <inputParameters>
             <name>ccAddresses</name>
-            <value>
-                <collectionElements>
-                    <elementReference>toAdditionalEmailAddressList</elementReference>
-                </collectionElements>
-            </value>
+            <value/>
         </inputParameters>
         <inputParameters>
             <name>senderType</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>OrgWideEmailAddress</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>necessarywayleaves@energysecurity.gov.uk</stringValue>
             </value>
         </inputParameters>
@@ -51,13 +41,11 @@
             <name>emailSubject</name>
             <value>
                 <elementReference>formNWL_Subject</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>emailBody</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;Please find enclosed the Secretary of State’s decision, including the Inspector’s report, for your information.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;The validity of the Secretary of State’s decision may be challenged by making an application to the Planning Court for leave to seek a judicial review. An application for judicial review has to be made promptly and no later than three months from the date of the decision.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;Parties seeking further information as to how to proceed should seek independent legal advice from a solicitor or legal adviser, or alternatively, may contact: &lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;The Administrative Court at the Royal Courts of Justice&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;Strand, London&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;WC2 2LL&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;General Enquires 020 7947 6000&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;Yours sincerely&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;color: rgb(24, 24, 24);&quot;&gt;The Necessary Wayleave Team&lt;/span&gt;&lt;/p&gt;</stringValue>
             </value>
         </inputParameters>
@@ -65,7 +53,6 @@
             <name>sendRichBody</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
@@ -81,7 +68,6 @@
             <name>relatedRecordId</name>
             <value>
                 <elementReference>varTriggeringCase.Id</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>emailSimple</nameSegment>
@@ -98,31 +84,21 @@
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientAddresses</name>
-            <value>
-                <collectionElements>
-                    <elementReference>toLandownerEmailAddressList</elementReference>
-                </collectionElements>
-            </value>
+            <value/>
         </inputParameters>
         <inputParameters>
             <name>ccAddresses</name>
-            <value>
-                <collectionElements>
-                    <elementReference>toLandownerAdditionalEmailAddressList</elementReference>
-                </collectionElements>
-            </value>
+            <value/>
         </inputParameters>
         <inputParameters>
             <name>senderType</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>OrgWideEmailAddress</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>necessarywayleaves@energysecurity.gov.uk</stringValue>
             </value>
         </inputParameters>
@@ -136,13 +112,11 @@
             <name>emailSubject</name>
             <value>
                 <elementReference>formNWL_Subject</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>emailBody</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>&lt;p&gt;Decision letter for application for a TEXT({!varTriggeringCase.Type_of_Application__c}): {!varTriggeringCase.Name}&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Please find enclosed a copy of the Secretary of State’s decision, including the Inspector’s report, for your information.&amp;nbsp;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The validity of the Secretary of State’s decision may be challenged by making an application to the Planning Court for leave to seek a judicial review. An application for judicial review has to be made promptly and, in any event, no later than three months from the date of this decision. Parties seeking further information as to how to proceed should seek independent legal advice from a solicitor or legal adviser, or alternatively, may contact the Administrative Court at the Royal Courts of Justice, Strand, London WC2 2LL (General Enquires 020 7947 6000).&amp;nbsp;&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Yours sincerely&lt;/p&gt;&lt;p&gt;The Necessary Wayleave Team&lt;/p&gt;</stringValue>
             </value>
         </inputParameters>
@@ -150,7 +124,6 @@
             <name>sendRichBody</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
@@ -166,7 +139,6 @@
             <name>relatedRecordId</name>
             <value>
                 <elementReference>varTriggeringCase.Id</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>emailSimple</nameSegment>
@@ -255,14 +227,30 @@
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
-            <assignToReference>colSupportingDocumentIds</assignToReference>
+            <assignToReference>colContentDocumentIds</assignToReference>
             <operator>Add</operator>
             <value>
-                <elementReference>Loop_Supporting_Document.Id</elementReference>
+                <elementReference>Loop_Supporting_Document.ContentDocumentId</elementReference>
             </value>
         </assignmentItems>
         <connector>
             <targetReference>Loop_Supporting_Document</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Assignment_version</name>
+        <label>Assignment version</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>colSupportingDocumentIds</assignToReference>
+            <operator>Add</operator>
+            <value>
+                <elementReference>Loop_Cotent_Version.Id</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Loop_Cotent_Version</targetReference>
         </connector>
     </assignments>
     <decisions>
@@ -370,6 +358,20 @@ It is triggered automatically when an NWL case status changes to Decision Issued
     <interviewLabel>[SubFlow] - NWL - Decision Issued Letter {!$Flow.CurrentDateTime}</interviewLabel>
     <label>[SubFlow] - NWL - Decision Issued Letter</label>
     <loops>
+        <name>Loop_Cotent_Version</name>
+        <label>Loop Cotent Version</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <collectionReference>Get_Decision_Files</collectionReference>
+        <iterationOrder>Asc</iterationOrder>
+        <nextValueConnector>
+            <targetReference>Assignment_version</targetReference>
+        </nextValueConnector>
+        <noMoreValuesConnector>
+            <targetReference>Send_Decision_Issued_Email_To_Applicant</targetReference>
+        </noMoreValuesConnector>
+    </loops>
+    <loops>
         <name>Loop_Supporting_Document</name>
         <label>Loop Supporting Document</label>
         <locationX>0</locationX>
@@ -380,7 +382,7 @@ It is triggered automatically when an NWL case status changes to Decision Issued
             <targetReference>Assign_Supporting_Document_Collection_Ids</targetReference>
         </nextValueConnector>
         <noMoreValuesConnector>
-            <targetReference>Send_Decision_Issued_Email_To_Applicant</targetReference>
+            <targetReference>Get_Decision_Files</targetReference>
         </noMoreValuesConnector>
     </loops>
     <processMetadataValues>
@@ -402,6 +404,40 @@ It is triggered automatically when an NWL case status changes to Decision Issued
         </value>
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
+    <recordLookups>
+        <name>Get_Decision_Files</name>
+        <label>Get Decision Files</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Loop_Cotent_Version</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>ContentDocumentId</field>
+            <operator>In</operator>
+            <value>
+                <elementReference>colContentDocumentIds</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>IsLatest</field>
+            <operator>EqualTo</operator>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
+        <object>ContentVersion</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>ContentSize</queriedFields>
+        <queriedFields>FileType</queriedFields>
+        <queriedFields>FileExtension</queriedFields>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
     <recordLookups>
         <name>Get_Supporting_Documents_Related</name>
         <label>Get Supporting Documents_Related</label>
@@ -425,32 +461,6 @@ It is triggered automatically when an NWL case status changes to Decision Issued
         <queriedFields>Id</queriedFields>
         <queriedFields>SystemModstamp</queriedFields>
         <queriedFields>LinkedEntityId</queriedFields>
-        <relatedRecords>
-            <filterLogic>or</filterLogic>
-            <filters>
-                <field>Title</field>
-                <operator>Contains</operator>
-                <value>
-                    <stringValue>Decision Letter</stringValue>
-                </value>
-            </filters>
-            <filters>
-                <field>Title</field>
-                <operator>Contains</operator>
-                <value>
-                    <stringValue>Inspector&apos;s Report</stringValue>
-                </value>
-            </filters>
-            <getFirstRecordOnly>true</getFirstRecordOnly>
-            <queriedFields>Id</queriedFields>
-            <queriedFields>FileType</queriedFields>
-            <queriedFields>ParentId</queriedFields>
-            <queriedFields>Title</queriedFields>
-            <relatedObject>ContentDocument</relatedObject>
-            <relationshipField>ContentDocument</relationshipField>
-            <sortField>CreatedDate</sortField>
-            <sortOrder>Desc</sortOrder>
-        </relatedRecords>
         <sortField>SystemModstamp</sortField>
         <sortOrder>Desc</sortOrder>
         <storeOutputAutomatically>true</storeOutputAutomatically>
@@ -462,7 +472,14 @@ It is triggered automatically when an NWL case status changes to Decision Issued
             <targetReference>Decision_Check_For_Email</targetReference>
         </connector>
     </start>
-    <status>Active</status>
+    <status>Draft</status>
+    <variables>
+        <name>colContentDocumentIds</name>
+        <dataType>String</dataType>
+        <isCollection>true</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
     <variables>
         <name>colSupportingDocumentIds</name>
         <dataType>String</dataType>

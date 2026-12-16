@@ -829,10 +829,10 @@ TEXT(YEAR(TODAY()))</expression>
         </faultConnector>
         <filterLogic>and</filterLogic>
         <filters>
-            <field>Address_Line1__c</field>
-            <operator>IsNull</operator>
+            <field>Party__c</field>
+            <operator>EqualTo</operator>
             <value>
-                <booleanValue>false</booleanValue>
+                <elementReference>Get_Case_Using_recordId.DNO__c</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
