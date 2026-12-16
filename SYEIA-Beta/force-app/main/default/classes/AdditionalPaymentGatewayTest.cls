@@ -91,7 +91,7 @@ private class AdditionalPaymentGatewayTest {
         Test.stopTest();
 
         Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size());
-        Additional_Payment_Request_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
+        Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
         Assert.areEqual('ADDITIONAL_PAYMENT_REQUEST', event.Event_Type__c);
         Assert.areEqual('APP-UUID-1', event.AWS_Application_Id__c);
         Assert.areEqual(String.valueOf(CASE_ID), event.Case__c);

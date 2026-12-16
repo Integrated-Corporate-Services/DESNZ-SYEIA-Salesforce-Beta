@@ -266,7 +266,7 @@ private class AdditionalPaymentControllerTest {
                 WHERE Id = :result.paymentId
             ];
             Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size(), 'One event per request');
-            Additional_Payment_Request_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
+            Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
             Assert.areEqual(SUBMISSION_KEY, event.Payment_Request_Id__c);
             Assert.areEqual(String.valueOf(caseId), event.Case__c);
             Assert.areEqual('APP-ADDPAY-001', event.AWS_Application_Id__c);

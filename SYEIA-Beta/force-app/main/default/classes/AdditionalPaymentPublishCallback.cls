@@ -1,5 +1,5 @@
 /**
- * Asynchronous outcome of publishing Additional_Payment_Request_Event__e to the event bus.
+ * Asynchronous outcome of publishing Additional_Payment_Event__e to the event bus.
  * Success means the event was published to the bus for Event Relay to forward. It is NOT an
  * acknowledgement from AWS. Failures are logged with the paymentRequestId so they can be followed up.
  */

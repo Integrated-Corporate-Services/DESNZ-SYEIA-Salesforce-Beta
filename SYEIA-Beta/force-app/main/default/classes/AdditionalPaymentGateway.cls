@@ -1,7 +1,7 @@
 /**
  * Sends additional payment requests to AWS through Salesforce Event Relay.
  *
- * EventRelaySender publishes an Additional_Payment_Request_Event__e (Publish After Commit). The
+ * EventRelaySender publishes an Additional_Payment_Event__e (Publish After Commit). The
  * Casework_Event_Channel__chn / Case_Event_Relay already used for Further Information Requests
  * forwards it to AWS EventBridge.
  *
@@ -64,7 +64,7 @@ public with sharing class AdditionalPaymentGateway {
     private static Sender senderOverride;
 
     @TestVisible
-    private static List<Additional_Payment_Request_Event__e> publishedEvents = new List<Additional_Payment_Request_Event__e>();
+    private static List<Additional_Payment_Event__e> publishedEvents = new List<Additional_Payment_Event__e>();
 
     public static Sender getSender() {
         return senderOverride != null ? senderOverride : new EventRelaySender();
@@ -74,7 +74,7 @@ public with sharing class AdditionalPaymentGateway {
         public Result send(Request request) {
             String sourceEventId = UUID.randomUUID().toString();
             // newSObject(null, true) sets EventUuid before publishing, so the callback can match results to this request
-            Additional_Payment_Request_Event__e event = (Additional_Payment_Request_Event__e) Additional_Payment_Request_Event__e.SObjectType.newSObject(
+            Additional_Payment_Event__e event = (Additional_Payment_Event__e) Additional_Payment_Event__e.SObjectType.newSObject(
                 null,
                 true
             );
