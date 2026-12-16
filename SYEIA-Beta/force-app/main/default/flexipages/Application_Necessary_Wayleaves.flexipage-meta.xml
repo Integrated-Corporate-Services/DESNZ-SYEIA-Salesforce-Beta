@@ -61,16 +61,6 @@
                 <identifier>RecordCase_Owner_cField</identifier>
             </fieldInstance>
         </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.UK_Energy_Portal_Link__c</fieldItem>
-                <identifier>RecordUK_Energy_Portal_Link_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
         <name>Facet-0aad454e-5c25-40c2-8a52-625e2c2f88fb</name>
         <type>Facet</type>
     </flexiPageRegions>
