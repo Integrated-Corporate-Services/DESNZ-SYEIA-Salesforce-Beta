@@ -24,14 +24,15 @@ private class AdditionalPaymentControllerTest {
     private class CountingWithdrawalSender implements AdditionalPaymentGateway.WithdrawalSender {
         public Integer calls = 0;
         public AdditionalPaymentGateway.Withdrawal lastWithdrawal;
-        public void send(AdditionalPaymentGateway.Withdrawal withdrawal) {
+        public AdditionalPaymentGateway.Result send(AdditionalPaymentGateway.Withdrawal withdrawal) {
             calls++;
             lastWithdrawal = withdrawal;
+            return new AdditionalPaymentGateway.Result();
         }
     }
 
     private class FailingWithdrawalSender implements AdditionalPaymentGateway.WithdrawalSender {
-        public void send(AdditionalPaymentGateway.Withdrawal withdrawal) {
+        public AdditionalPaymentGateway.Result send(AdditionalPaymentGateway.Withdrawal withdrawal) {
             throw new AdditionalPaymentGateway.GatewayException('Event was not queued');
         }
     }
@@ -758,6 +759,8 @@ private class AdditionalPaymentControllerTest {
             Assert.areEqual('APP-ADDPAY-001', sender.lastWithdrawal.awsApplicationId);
             Assert.areEqual('alex.smith@applicant.co.uk', sender.lastWithdrawal.applicantEmail);
             Assert.areEqual(Date.today(), sender.lastWithdrawal.withdrawnDate);
+            Assert.areEqual(UserInfo.getUserId(), sender.lastWithdrawal.createdById, 'The withdrawing user');
+            Assert.isNotNull(sender.lastWithdrawal.createdDate);
 
             List<AdditionalPaymentService.AdditionalPaymentRequest> requests = AdditionalPaymentController.getAdditionalPayments(
                 caseBefore.Id
