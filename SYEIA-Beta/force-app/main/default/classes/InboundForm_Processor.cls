@@ -1355,13 +1355,36 @@ public with sharing class InboundForm_Processor {
                 
                 // Apply field mappings using Map directly (OPTIMIZED)
                 applyFieldMappings(record, item, collConfig.fieldMappings, result);
-                records.add(record);
+                if (hasRequiredValue(record, collConfig)) {
+                    records.add(record);
+                }
             }
         }
-        
+
         return records;
     }
     
+    /**
+     * True unless the collection lists required fields (setRequireAnyOf) and none of them got a
+     * value - e.g. an address block whose lines are all empty does not create a blank record.
+     */
+    @TestVisible
+    private static Boolean hasRequiredValue(
+            SObject record,
+            InboundForm_MappingConfig.CollectionConfig collConfig) {
+
+        if (collConfig.requireAnyOfFields == null || collConfig.requireAnyOfFields.isEmpty()) {
+            return true;
+        }
+        for (String field : collConfig.requireAnyOfFields) {
+            Object value = record.get(field);
+            if (value != null && String.isNotBlank(String.valueOf(value))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Build records from nested arrays
      * OPTIMIZED: Work with Maps directly instead of creating parser instances
@@ -1398,7 +1421,9 @@ public with sharing class InboundForm_Processor {
                             
                             // Apply field mappings using Map directly (OPTIMIZED)
                             applyFieldMappings(record, childMap, collConfig.fieldMappings, result);
-                            records.add(record);
+                            if (hasRequiredValue(record, collConfig)) {
+                                records.add(record);
+                            }
                         }
                     }
                 }
