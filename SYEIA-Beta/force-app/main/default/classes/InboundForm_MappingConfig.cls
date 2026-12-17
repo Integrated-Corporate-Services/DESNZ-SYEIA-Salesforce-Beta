@@ -137,8 +137,10 @@ public class InboundForm_MappingConfig {
         public String simpleArrayTargetField { get; set; }
         public Integer processingOrder { get; set; }
         public Boolean skipOnMerge { get; set; }
+        // When set, a record is only created if at least one of these target fields has a value
+        public Set<String> requireAnyOfFields { get; set; }
         public List<FieldMapping> fieldMappings { get; set; }
-        
+
         public CollectionConfig() {
             this.isNestedArray = false;
             this.skipOnMerge = false;
@@ -213,6 +215,15 @@ public class InboundForm_MappingConfig {
          */
         public CollectionConfig setSkipOnMerge(Boolean value) {
             this.skipOnMerge = value;
+            return this;
+        }
+        /**
+         * Only create a record when at least one of these target fields received a value from the
+         * payload, e.g. the address lines of an Address__c - so an all-empty JSON block does not
+         * produce a blank record. Not set (the default) = always create.
+         */
+        public CollectionConfig setRequireAnyOf(Set<String> targetFields) {
+            this.requireAnyOfFields = targetFields;
             return this;
         }
         

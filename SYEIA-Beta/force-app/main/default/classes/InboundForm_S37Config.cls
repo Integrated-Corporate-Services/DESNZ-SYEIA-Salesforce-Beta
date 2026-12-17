@@ -248,6 +248,7 @@ public class InboundForm_S37Config {
         config.addCollection(getRepresentativeConfig());
         config.addCollection(getPartiesConfig());
         config.addCollection(getAddressesConfig());
+        config.addCollection(getRepresentativeAddressesConfig());
         config.addCollection(getSensitiveAreaChecksConfig());
         config.addCollection(getAssetInformationConfig());
         config.addCollection(getConsultationConfig());
@@ -364,20 +365,28 @@ public class InboundForm_S37Config {
         return parties;
     }
     
+    // Address lines - an Address__c is only created when at least one of these has a value
+    private static final Set<String> ADDRESS_LINE_FIELDS = new Set<String>{
+        'Address_Line1__c', 'Address_Line_2__c', 'Town_City__c', 'County__c', 'Postcode__c'
+    };
+
     // ----- Addresses Collection (DNO Address from Network Operator) -----
+    // Linked to the Organisation party (Parties) on organisation_id: the payload has no
+    // application_party_id, and Parties stores organisation_id in Application_Party_Id__c.
     private static InboundForm_MappingConfig.CollectionConfig getAddressesConfig() {
-        InboundForm_MappingConfig.CollectionConfig addresses = 
+        InboundForm_MappingConfig.CollectionConfig addresses =
             new InboundForm_MappingConfig.CollectionConfig()
                 .setCollectionName('Addresses')
                 .setJsonPath('sections.networkOperator.details.application_party')
                 .setTargetObject('Address__c')
                 .setParentLookupField('Party__c')
                 .setParentCollection('Parties')
-                .setParentLinkJsonField('application_party_id')
+                .setParentLinkJsonField('organisation_id')
                 .setParentLinkSfField('Application_Party_Identification__c')
                 .setChildLinkSfField('Application_Party_Identification__c')
+                .setRequireAnyOf(ADDRESS_LINE_FIELDS)
                 .setProcessingOrder(40);
-        
+
         addresses.addFieldMapping(
             InboundForm_MappingConfig.stringField('line1', 'Address_Line1__c'));
         addresses.addFieldMapping(
@@ -385,15 +394,52 @@ public class InboundForm_S37Config {
         addresses.addFieldMapping(
             InboundForm_MappingConfig.stringField('town_city', 'Town_City__c'));
         addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField('county', 'County__c'));
+        addresses.addFieldMapping(
             InboundForm_MappingConfig.stringField('postcode', 'Postcode__c'));
         addresses.addFieldMapping(
             InboundForm_MappingConfig.stringField('country', 'Country__c'));
         addresses.addFieldMapping(
             InboundForm_MappingConfig.stringField(
-                'application_party_id', 
+                'organisation_id',
                 'Application_Party_Identification__c'
             ));
-        
+
+        return addresses;
+    }
+
+    // ----- Representative Addresses (contact person's address) -----
+    // The contact_person_* fields belong to the Individual (Representatives) party, which also
+    // stores organisation_id in Application_Party_Id__c - so it is linked on organisation_id too.
+    private static InboundForm_MappingConfig.CollectionConfig getRepresentativeAddressesConfig() {
+        InboundForm_MappingConfig.CollectionConfig addresses =
+            new InboundForm_MappingConfig.CollectionConfig()
+                .setCollectionName('RepresentativeAddresses')
+                .setJsonPath('sections.networkOperator.details.application_party')
+                .setTargetObject('Address__c')
+                .setParentLookupField('Party__c')
+                .setParentCollection('Representatives')
+                .setParentLinkJsonField('organisation_id')
+                .setChildLinkSfField('Application_Party_Identification__c')
+                .setRequireAnyOf(ADDRESS_LINE_FIELDS)
+                .setProcessingOrder(45);
+
+        addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField('contact_person_line1', 'Address_Line1__c'));
+        addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField('contact_person_line2', 'Address_Line_2__c'));
+        addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField('contact_person_city', 'Town_City__c'));
+        addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField('contact_person_county', 'County__c'));
+        addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField('contact_person_postcode', 'Postcode__c'));
+        addresses.addFieldMapping(
+            InboundForm_MappingConfig.stringField(
+                'organisation_id',
+                'Application_Party_Identification__c'
+            ));
+
         return addresses;
     }
     
