@@ -12,7 +12,7 @@
         <enabled>true</enabled>
         <name>View_Additional_Payments</name>
     </customPermissions>
-    <description>Lets Case Officers raise and view additional payment requests.</description>
+    <description>Lets Case Officers and Decision Managers raise, view and withdraw additional payment requests.</description>
     <fieldPermissions>
         <editable>true</editable>
         <field>Payment__c.Applicant_Contact_Email__c</field>
@@ -31,6 +31,16 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Payment__c.Submission_Key__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Payment__c.Withdrawal_Reason__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Payment__c.Withdrawn_Date__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>

@@ -25,6 +25,16 @@
                 </h3>
                 <template lwc:if={section.isOpen}>
                     <div id={section.contentId} class="slds-section__content">
+                        <template lwc:if={section.canWithdraw}>
+                            <div class="slds-grid slds-grid_align-end slds-m-bottom_x-small">
+                                <lightning-button
+                                    label="Withdraw the additional payment"
+                                    data-id={section.id}
+                                    data-action="withdraw"
+                                    onclick={openWithdraw}
+                                ></lightning-button>
+                            </div>
+                        </template>
                         <div class="slds-grid slds-wrap slds-gutters_small">
                             <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
                                 <div class="slds-form-element slds-form-element_readonly">
@@ -82,11 +92,100 @@
                                         </div>
                                     </div>
                                 </div>
+                                <template lwc:if={section.isWithdrawn}>
+                                    <div class="slds-form-element slds-form-element_readonly">
+                                        <span class="slds-form-element__label">Reason for withdrawing</span>
+                                        <div class="slds-form-element__control">
+                                            <div class="slds-form-element__static" data-field="withdrawal-reason">
+                                                <lightning-formatted-text
+                                                    value={section.withdrawalReason}
+                                                ></lightning-formatted-text>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </div>
                 </template>
             </section>
         </template>
+    </template>
+
+    <template lwc:if={withdrawTarget}>
+        <section
+            role="dialog"
+            tabindex="-1"
+            aria-modal="true"
+            aria-labelledby="withdraw-heading"
+            class="slds-modal slds-fade-in-open"
+            data-id="withdraw-modal"
+        >
+            <div class="slds-modal__container">
+                <button
+                    type="button"
+                    class="slds-button slds-button_icon slds-modal__close"
+                    title="Close"
+                    onclick={closeWithdraw}
+                    disabled={isWithdrawing}
+                    data-id="withdraw-close"
+                >
+                    <lightning-icon icon-name="utility:close" size="small" alternative-text="Close"></lightning-icon>
+                </button>
+                <div class="slds-modal__header">
+                    <h1 id="withdraw-heading" class="slds-modal__title slds-hyphenate">Withdraw</h1>
+                </div>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <template lwc:if={isWithdrawing}>
+                        <lightning-spinner alternative-text="Withdrawing payment request" size="small"></lightning-spinner>
+                    </template>
+                    <template lwc:if={withdrawError}>
+                        <p class="withdraw-error slds-m-bottom_medium" role="alert" data-id="withdraw-error">
+                            {withdrawError}
+                        </p>
+                    </template>
+                    <div class="slds-form-element slds-m-bottom_medium">
+                        <lightning-input
+                            label="Applicant contact email"
+                            value={withdrawTarget.applicantEmail}
+                            disabled
+                            data-id="withdraw-email"
+                        ></lightning-input>
+                        <div class="slds-form-element__help help-text">This is the contact email for the application</div>
+                    </div>
+                    <div class="slds-m-bottom_medium">
+                        <lightning-textarea
+                            label="Reason for withdrawing"
+                            value={withdrawReason}
+                            required
+                            message-when-value-missing={reasonRequiredMessage}
+                            onchange={handleReasonChange}
+                            data-id="withdraw-reason"
+                        ></lightning-textarea>
+                    </div>
+                    <div class="withdraw-info" role="note">
+                        The applicant contacts will receive a withdrawal notification by email and in their SYEIA
+                        notifications. It will also be displayed in their application summary.
+                    </div>
+                </div>
+                <div class="slds-modal__footer">
+                    <lightning-button
+                        label="Cancel"
+                        onclick={closeWithdraw}
+                        disabled={isWithdrawing}
+                        class="slds-m-right_x-small"
+                        data-id="withdraw-cancel"
+                    ></lightning-button>
+                    <lightning-button
+                        variant="brand"
+                        label="Withdraw payment request"
+                        onclick={confirmWithdraw}
+                        disabled={isWithdrawing}
+                        data-id="withdraw-confirm"
+                    ></lightning-button>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
     </template>
 </template>

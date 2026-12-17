@@ -1,5 +1,5 @@
 /**
- * Sends additional payment requests to AWS through Salesforce Event Relay.
+ * Sends additional payment requests and withdrawals to AWS through Salesforce Event Relay.
  *
  * EventRelaySender publishes an Additional_Payment_Event__e (Publish After Commit). The
  * Casework_Event_Channel__chn / Case_Event_Relay already used for Further Information Requests
@@ -60,6 +60,73 @@ public with sharing class AdditionalPaymentGateway {
         Result send(Request request);
     }
 
+    public static final String WITHDRAWN_EVENT_TYPE = 'ADDITIONAL_PAYMENT_WITHDRAWN';
+    public static final String WITHDRAWN_PAYMENT_STATUS = 'REQUEST_WITHDRAWN';
+
+    public class Withdrawal {
+        public Id caseId;
+        public String caseType;
+        public String awsApplicationId;
+        public String paymentRequestId;
+        public String applicantEmail;
+        public Date withdrawnDate;
+    }
+
+    public interface WithdrawalSender {
+        void send(Withdrawal withdrawal);
+    }
+
+    @TestVisible
+    private static WithdrawalSender withdrawalSenderOverride;
+
+    public static WithdrawalSender getWithdrawalSender() {
+        return withdrawalSenderOverride != null ? withdrawalSenderOverride : new EventRelayWithdrawalSender();
+    }
+
+    /**
+     * Withdrawals use the agreed AWS withdrawal contract: routing values in their own event fields and only the
+     * payment details in Payload__c. The 2455 request fields (AWS_Application_Id__c, Case__c, Payment_Request_Id__c)
+     * are left empty so the event matches that contract.
+     */
+    public class EventRelayWithdrawalSender implements WithdrawalSender {
+        public void send(Withdrawal withdrawal) {
+            Additional_Payment_Event__e event = (Additional_Payment_Event__e) Additional_Payment_Event__e.SObjectType.newSObject(
+                null,
+                true
+            );
+            event.Event_Type__c = WITHDRAWN_EVENT_TYPE;
+            event.Schema_Version__c = SCHEMA_VERSION;
+            event.Application_Id__c = withdrawal.awsApplicationId;
+            event.Application_Type__c = APPLICATION_TYPE_BY_CASE_TYPE.get(withdrawal.caseType);
+            event.Correlation_Id__c = event.EventUuid;
+            event.Case_Id__c = withdrawal.caseId;
+            event.Payload__c = buildWithdrawalPayload(withdrawal);
+
+            AdditionalPaymentPublishCallback callback = new AdditionalPaymentPublishCallback(
+                new Map<String, String>{ event.EventUuid => withdrawal.paymentRequestId }
+            );
+            Database.SaveResult saveResult = EventBus.publish(event, callback);
+            ensureQueued(saveResult, withdrawal.paymentRequestId);
+            publishedEvents.add(event);
+        }
+    }
+
+    @TestVisible
+    private static String buildWithdrawalPayload(Withdrawal withdrawal) {
+        JSONGenerator gen = JSON.createGenerator(false);
+        gen.writeStartObject();
+        writeStringOrNull(gen, 'paymentRequestId', withdrawal.paymentRequestId);
+        gen.writeStringField('paymentStatus', WITHDRAWN_PAYMENT_STATUS);
+        writeStringOrNull(
+            gen,
+            'withdrawnDate',
+            withdrawal.withdrawnDate == null ? null : String.valueOf(withdrawal.withdrawnDate)
+        );
+        writeStringOrNull(gen, 'applicantContactEmail', withdrawal.applicantEmail);
+        gen.writeEndObject();
+        return gen.getAsString();
+    }
+
     @TestVisible
     private static Sender senderOverride;
 
@@ -107,7 +174,7 @@ public with sharing class AdditionalPaymentGateway {
             errors.add(error.getStatusCode() + ': ' + error.getMessage());
         }
         throw new GatewayException(
-            'Additional payment request event was not queued. paymentRequestId=' +
+            'Additional payment event was not queued. paymentRequestId=' +
                 paymentRequestId +
                 ' errors=' +
                 String.join(errors, '; ')

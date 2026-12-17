@@ -101,6 +101,66 @@ private class AdditionalPaymentGatewayTest {
         Assert.areEqual(result.sourceEventId, envelope.get('sourceEventId'));
     }
 
+    private static AdditionalPaymentGateway.Withdrawal buildWithdrawal() {
+        AdditionalPaymentGateway.Withdrawal withdrawal = new AdditionalPaymentGateway.Withdrawal();
+        withdrawal.caseId = CASE_ID;
+        withdrawal.caseType = 'Necessary Wayleaves';
+        withdrawal.awsApplicationId = 'APP-UUID-1';
+        withdrawal.paymentRequestId = KEY;
+        withdrawal.applicantEmail = 'sagar.kumar@ics.gov.uk';
+        withdrawal.withdrawnDate = Date.newInstance(2026, 12, 14);
+        return withdrawal;
+    }
+
+    @IsTest
+    static void withdrawalPayloadMatchesAgreedContract() {
+        String json = AdditionalPaymentGateway.buildWithdrawalPayload(buildWithdrawal());
+
+        Assert.areEqual(
+            '{"paymentRequestId":"' +
+                KEY +
+                '","paymentStatus":"REQUEST_WITHDRAWN","withdrawnDate":"2026-12-14",' +
+                '"applicantContactEmail":"sagar.kumar@ics.gov.uk"}',
+            json,
+            'Withdrawal payload must match the AWS sample exactly, in order'
+        );
+    }
+
+    @IsTest
+    static void withdrawalSenderQueuesEventWithWithdrawalFieldsOnly() {
+        Test.startTest();
+        AdditionalPaymentGateway.getWithdrawalSender().send(buildWithdrawal());
+        Test.stopTest();
+
+        Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size());
+        Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
+        Assert.areEqual('ADDITIONAL_PAYMENT_WITHDRAWN', event.Event_Type__c);
+        Assert.areEqual('1', event.Schema_Version__c);
+        Assert.areEqual('APP-UUID-1', event.Application_Id__c);
+        Assert.areEqual('NWL', event.Application_Type__c);
+        Assert.areEqual(String.valueOf(CASE_ID), event.Case_Id__c);
+        Assert.isNotNull(event.EventUuid);
+        Assert.areEqual(event.EventUuid, event.Correlation_Id__c, 'Correlation id is the event id');
+        Assert.isNull(event.AWS_Application_Id__c, 'Request-only fields stay empty on withdrawals');
+        Assert.isNull(event.Case__c);
+        Assert.isNull(event.Payment_Request_Id__c);
+        Map<String, Object> payload = (Map<String, Object>) System.JSON.deserializeUntyped(event.Payload__c);
+        Assert.areEqual(KEY, payload.get('paymentRequestId'));
+        Assert.areEqual('REQUEST_WITHDRAWN', payload.get('paymentStatus'));
+    }
+
+    @IsTest
+    static void requestEventLeavesWithdrawalFieldsEmpty() {
+        new AdditionalPaymentGateway.EventRelaySender().send(buildRequest('Section 37'));
+
+        Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
+        Assert.isNull(event.Schema_Version__c, 'The 2455 request event is unchanged');
+        Assert.isNull(event.Application_Id__c);
+        Assert.isNull(event.Application_Type__c);
+        Assert.isNull(event.Correlation_Id__c);
+        Assert.isNull(event.Case_Id__c);
+    }
+
     @IsTest
     static void rejectedPublishThrowsWithPaymentRequestId() {
         Database.SaveResult rejected = (Database.SaveResult) System.JSON.deserialize(
