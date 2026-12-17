@@ -21,6 +21,21 @@ private class AdditionalPaymentControllerTest {
         }
     }
 
+    private class CountingWithdrawalSender implements AdditionalPaymentGateway.WithdrawalSender {
+        public Integer calls = 0;
+        public AdditionalPaymentGateway.Withdrawal lastWithdrawal;
+        public void send(AdditionalPaymentGateway.Withdrawal withdrawal) {
+            calls++;
+            lastWithdrawal = withdrawal;
+        }
+    }
+
+    private class FailingWithdrawalSender implements AdditionalPaymentGateway.WithdrawalSender {
+        public void send(AdditionalPaymentGateway.Withdrawal withdrawal) {
+            throw new AdditionalPaymentGateway.GatewayException('Event was not queued');
+        }
+    }
+
     private static final String OFFICER_USERNAME_PREFIX = 'additional.payment.officer@';
     // The Case Officer permission sets this feature relies on (a subset of PSG_Case_Officer_Standard_User),
     // assigned individually because a group can't be assigned while it is recalculating after a deploy
@@ -545,7 +560,8 @@ private class AdditionalPaymentControllerTest {
     // No access: neither permission
     @IsTest
     static void userWithoutPermissionCannotCreateOrPublishRequests() {
-        Id caseId = getCase().Id;
+        Case__c caseRecord = getCase();
+        Id caseId = caseRecord.Id;
         User unauthorised = createLowAccessUser(new List<String>(), null);
         CountingSender sender = useCountingSender();
 
@@ -566,6 +582,13 @@ private class AdditionalPaymentControllerTest {
                 AdditionalPaymentController.getAdditionalPayments(caseId).isEmpty(),
                 'No error and no data without the view permission'
             );
+
+            try {
+                AdditionalPaymentController.withdrawRequest(caseId, caseRecord.Payment__c, 'Not needed');
+                Assert.fail('Expected a user without the permission to be refused');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentService.WITHDRAW_NOT_AUTHORISED_MESSAGE, e.getMessage());
+            }
         }
 
         Assert.areEqual(0, sender.calls, 'Nothing must be sent to AWS');
@@ -628,7 +651,21 @@ private class AdditionalPaymentControllerTest {
                 Assert.areEqual(AdditionalPaymentService.NOT_AUTHORISED_MESSAGE, e.getMessage());
             }
             Assert.isFalse(AdditionalPaymentController.getRequestContext(caseId).isAuthorised);
+            Assert.isFalse(requests[0].canWithdraw, 'Read-only users never see the withdraw button');
+
+            try {
+                AdditionalPaymentController.withdrawRequest(caseId, raised.paymentId, 'Not needed');
+                Assert.fail('Read-only users must not be able to withdraw a request');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentService.WITHDRAW_NOT_AUTHORISED_MESSAGE, e.getMessage());
+            }
         }
+
+        Assert.areEqual(
+            'Additional payment requested',
+            [SELECT Status__c FROM Payment__c WHERE Id = :raised.paymentId].Status__c,
+            'A read-only user must not change the request'
+        );
 
         Assert.areEqual(0, sender.calls, 'Nothing must be sent to AWS by a read-only user');
         Assert.areEqual(publishedBefore, AdditionalPaymentGateway.publishedEvents.size(), 'No new event');
@@ -669,6 +706,277 @@ private class AdditionalPaymentControllerTest {
                 Assert.areEqual(AdditionalPaymentController.UNEXPECTED_ERROR, e.getMessage());
             }
         }
+    }
+
+    private static CountingWithdrawalSender useCountingWithdrawalSender() {
+        CountingWithdrawalSender sender = new CountingWithdrawalSender();
+        AdditionalPaymentGateway.withdrawalSenderOverride = sender;
+        return sender;
+    }
+
+    // Raised by the setup officer, who therefore owns the Payment__c record
+    private static Id raiseRequest(String submissionKey) {
+        Id paymentId;
+        System.runAs(officer()) {
+            useCountingSender();
+            paymentId = AdditionalPaymentController.submitRequest(
+                    getCase().Id,
+                    1250.00,
+                    'PINS hearing fee',
+                    submissionKey
+                )
+                .paymentId;
+        }
+        return paymentId;
+    }
+
+    private static Payment__c getPayment(Id paymentId) {
+        return [
+            SELECT Status__c, Withdrawal_Reason__c, Withdrawn_Date__c
+            FROM Payment__c
+            WHERE Id = :paymentId
+        ];
+    }
+
+    @IsTest
+    static void withdrawUpdatesOnlySelectedRequestAndKeepsCaseStatus() {
+        Id first = raiseRequest(SUBMISSION_KEY);
+        Id second = raiseRequest(SUBMISSION_KEY + '-2');
+        Case__c caseBefore = getCase();
+
+        System.runAs(officer()) {
+            CountingWithdrawalSender sender = useCountingWithdrawalSender();
+
+            Test.startTest();
+            AdditionalPaymentController.withdrawRequest(caseBefore.Id, first, '  Amount raised in error  ');
+            Test.stopTest();
+
+            Assert.areEqual(1, sender.calls, 'One withdrawal is sent to AWS');
+            Assert.areEqual(SUBMISSION_KEY, sender.lastWithdrawal.paymentRequestId);
+            Assert.areEqual(caseBefore.Id, sender.lastWithdrawal.caseId);
+            Assert.areEqual('Necessary Wayleaves', sender.lastWithdrawal.caseType);
+            Assert.areEqual('APP-ADDPAY-001', sender.lastWithdrawal.awsApplicationId);
+            Assert.areEqual('alex.smith@applicant.co.uk', sender.lastWithdrawal.applicantEmail);
+            Assert.areEqual(Date.today(), sender.lastWithdrawal.withdrawnDate);
+
+            List<AdditionalPaymentService.AdditionalPaymentRequest> requests = AdditionalPaymentController.getAdditionalPayments(
+                caseBefore.Id
+            );
+            Assert.areEqual('Request withdrawn', requests[0].status);
+            Assert.isTrue(requests[0].isWithdrawn);
+            Assert.areEqual('Amount raised in error', requests[0].withdrawalReason);
+            Assert.isFalse(requests[0].canWithdraw);
+            Assert.isFalse(requests[1].isWithdrawn);
+            Assert.isNull(requests[1].withdrawalReason, 'The reason is only shown once withdrawn');
+            Assert.isTrue(requests[1].canWithdraw);
+        }
+
+        Payment__c withdrawn = getPayment(first);
+        Assert.areEqual(AdditionalPaymentService.STATUS_WITHDRAWN, withdrawn.Status__c);
+        Assert.areEqual('Amount raised in error', withdrawn.Withdrawal_Reason__c);
+        Assert.areEqual(Date.today(), withdrawn.Withdrawn_Date__c);
+
+        Payment__c untouched = getPayment(second);
+        Assert.areEqual(AdditionalPaymentService.STATUS_REQUESTED, untouched.Status__c, 'Only the selected request');
+        Assert.isNull(untouched.Withdrawal_Reason__c);
+
+        Case__c caseAfter = getCase();
+        Assert.areEqual(caseBefore.Status__c, caseAfter.Status__c, 'Case status must not change');
+        Assert.areEqual(caseBefore.Payment__c, caseAfter.Payment__c, 'Application fee link must not change');
+    }
+
+    // Covers a payment that progressed (or was withdrawn by someone else) after the page loaded
+    @IsTest
+    static void withdrawRefusedOnceStatusHasMovedOn() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        CountingWithdrawalSender sender = useCountingWithdrawalSender();
+
+        for (String status : new List<String>{ 'Processing additional payment', 'PAID', 'Request withdrawn' }) {
+            update new Payment__c(Id = paymentId, Status__c = status);
+
+            System.runAs(officer()) {
+                Assert.isFalse(AdditionalPaymentController.getAdditionalPayments(caseId)[0].canWithdraw, status);
+                try {
+                    AdditionalPaymentController.withdrawRequest(caseId, paymentId, 'Not needed');
+                    Assert.fail('Expected withdrawal to be refused for status ' + status);
+                } catch (AuraHandledException e) {
+                    Assert.areEqual(AdditionalPaymentService.CANNOT_WITHDRAW_MESSAGE, e.getMessage());
+                }
+            }
+
+            Payment__c payment = getPayment(paymentId);
+            Assert.areEqual(status, payment.Status__c, 'Status must be unchanged');
+            Assert.isNull(payment.Withdrawal_Reason__c);
+        }
+        Assert.areEqual(0, sender.calls, 'Nothing must be sent to AWS');
+    }
+
+    @IsTest
+    static void withdrawRequiresReason() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        CountingWithdrawalSender sender = useCountingWithdrawalSender();
+
+        System.runAs(officer()) {
+            for (String reason : new List<String>{ null, '', '   ' }) {
+                try {
+                    AdditionalPaymentController.withdrawRequest(caseId, paymentId, reason);
+                    Assert.fail('Expected a blank reason to be rejected');
+                } catch (AuraHandledException e) {
+                    Assert.areEqual('Enter a reason for withdrawing this request', e.getMessage());
+                }
+            }
+        }
+
+        Assert.areEqual(AdditionalPaymentService.STATUS_REQUESTED, getPayment(paymentId).Status__c);
+        Assert.areEqual(0, sender.calls);
+    }
+
+    @IsTest
+    static void withdrawRejectsPaymentFromAnotherCaseOrNotAdditional() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Case__c caseRecord = getCase();
+        CountingWithdrawalSender sender = useCountingWithdrawalSender();
+
+        System.runAs(officer()) {
+            // The application fee payment is linked to the Case but is not an additional payment
+            for (Id target : new List<Id>{ caseRecord.Payment__c, null }) {
+                try {
+                    AdditionalPaymentController.withdrawRequest(caseRecord.Id, target, 'Not needed');
+                    Assert.fail('Expected the payment to be rejected');
+                } catch (AuraHandledException e) {
+                    Assert.isTrue(e.getMessage().contains('could not be found'), e.getMessage());
+                }
+            }
+        }
+
+        Assert.areEqual(AdditionalPaymentService.STATUS_REQUESTED, getPayment(paymentId).Status__c);
+        Assert.areEqual(0, sender.calls);
+    }
+
+    @IsTest
+    static void withdrawRolledBackWhenEventNotQueued() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+
+        System.runAs(officer()) {
+            AdditionalPaymentGateway.withdrawalSenderOverride = new FailingWithdrawalSender();
+            try {
+                AdditionalPaymentController.withdrawRequest(caseId, paymentId, 'Not needed');
+                Assert.fail('Expected the withdrawal to fail');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('could not be withdrawn'), e.getMessage());
+            }
+        }
+
+        Payment__c payment = getPayment(paymentId);
+        Assert.areEqual(AdditionalPaymentService.STATUS_REQUESTED, payment.Status__c, 'Withdrawal must be undone');
+        Assert.isNull(payment.Withdrawal_Reason__c);
+        Assert.isNull(payment.Withdrawn_Date__c);
+    }
+
+    // Strict user mode: another Case Officer with read-only record access (View All) cannot withdraw a request
+    // they do not own. Decision Managers get edit access through the role hierarchy.
+    @IsTest
+    static void caseOfficerWithoutRecordEditAccessCannotWithdraw() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        User otherOfficer = createCaseOfficer('apoff2');
+        CountingWithdrawalSender sender = useCountingWithdrawalSender();
+
+        System.runAs(otherOfficer) {
+            try {
+                AdditionalPaymentController.withdrawRequest(caseId, paymentId, 'Not needed');
+                Assert.fail('Expected withdrawal to be refused without record edit access');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentService.WITHDRAW_NO_ACCESS_MESSAGE, e.getMessage());
+            }
+        }
+
+        Assert.areEqual(AdditionalPaymentService.STATUS_REQUESTED, getPayment(paymentId).Status__c);
+        Assert.areEqual(0, sender.calls);
+    }
+
+    // Decision Managers sit above Case Officers in the role hierarchy, which gives them edit access to the
+    // Case Officer's request without any sharing rule or system-mode update
+    @IsTest
+    static void decisionManagerCanWithdrawCaseOfficerRequestViaRoleHierarchy() {
+        User decisionManager = createCaseOfficer('apdm1');
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Map<String, Id> roleIds = new Map<String, Id>();
+            for (UserRole role : [
+                SELECT Id, DeveloperName
+                FROM UserRole
+                WHERE DeveloperName IN ('Case_Officers', 'Decision_Managers_Team_Leaders')
+            ]) {
+                roleIds.put(role.DeveloperName, role.Id);
+            }
+            Assert.areEqual(2, roleIds.size(), 'Case Officer and Decision Manager roles must exist');
+            update new List<User>{
+                new User(Id = officer().Id, UserRoleId = roleIds.get('Case_Officers')),
+                new User(Id = decisionManager.Id, UserRoleId = roleIds.get('Decision_Managers_Team_Leaders'))
+            };
+        }
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        CountingWithdrawalSender sender = useCountingWithdrawalSender();
+
+        System.runAs(decisionManager) {
+            AdditionalPaymentController.withdrawRequest(caseId, paymentId, 'Raised in error');
+        }
+
+        Assert.areEqual(AdditionalPaymentService.STATUS_WITHDRAWN, getPayment(paymentId).Status__c);
+        Assert.areEqual(1, sender.calls);
+    }
+
+    @IsTest
+    static void caseOfficerPermissionSetsAllowWithdrawalFields() {
+        System.runAs(officer()) {
+            Assert.isTrue(Schema.SObjectType.Payment__c.isUpdateable(), 'Payment__c edit');
+            Assert.isTrue(Schema.SObjectType.Payment__c.fields.Status__c.isUpdateable(), 'Status__c edit');
+            Assert.isTrue(Schema.SObjectType.Payment__c.fields.Withdrawal_Reason__c.isUpdateable(), 'Reason edit');
+            Assert.isTrue(Schema.SObjectType.Payment__c.fields.Withdrawn_Date__c.isUpdateable(), 'Date edit');
+        }
+    }
+
+    // Case Officer with the same permission sets as the setup officer
+    private static User createCaseOfficer(String alias) {
+        User caseOfficer;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            caseOfficer = new User(
+                ProfileId = [SELECT Id FROM Profile WHERE Name = 'Base Employee' LIMIT 1]
+                .Id,
+                Username = alias + '.' + UserInfo.getOrganizationId() + '@example.com.syeia',
+                Email = alias + '@example.com',
+                LastName = 'Officer',
+                Alias = alias,
+                TimeZoneSidKey = 'Europe/London',
+                LocaleSidKey = 'en_GB',
+                EmailEncodingKey = 'UTF-8',
+                LanguageLocaleKey = 'en_US'
+            );
+            insert caseOfficer;
+            List<PermissionSetAssignment> assignments = new List<PermissionSetAssignment>();
+            for (PermissionSet permissionSet : [
+                SELECT Id
+                FROM PermissionSet
+                WHERE Name IN :CASE_OFFICER_PERMISSION_SETS
+            ]) {
+                assignments.add(
+                    new PermissionSetAssignment(AssigneeId = caseOfficer.Id, PermissionSetId = permissionSet.Id)
+                );
+            }
+            insert assignments;
+            grantCustomPermissions(
+                caseOfficer.Id,
+                new List<String>{
+                    AdditionalPaymentService.REQUEST_PERMISSION,
+                    AdditionalPaymentService.VIEW_PERMISSION
+                }
+            );
+        }
+        return caseOfficer;
     }
 
     // Low-access user with only the given custom permissions and, optionally, one permission set

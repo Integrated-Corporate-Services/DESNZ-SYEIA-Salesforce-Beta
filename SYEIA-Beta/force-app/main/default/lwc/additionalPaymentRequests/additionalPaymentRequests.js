@@ -3,6 +3,16 @@ import { refreshApex } from '@salesforce/apex';
 import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
 import ADDITIONAL_PAYMENT_CHANNEL from '@salesforce/messageChannel/Additional_Payment_Request__c';
 import getAdditionalPayments from '@salesforce/apex/AdditionalPaymentController.getAdditionalPayments';
+import withdrawRequest from '@salesforce/apex/AdditionalPaymentController.withdrawRequest';
+
+export const REASON_REQUIRED_MESSAGE = 'Enter a reason for withdrawing this request';
+
+function reduceError(error) {
+    if (Array.isArray(error?.body)) {
+        return error.body.map((e) => e.message).join(', ');
+    }
+    return error?.body?.message || error?.message || 'Something went wrong. Try again.';
+}
 
 export default class AdditionalPaymentRequests extends LightningElement {
     @api recordId;
@@ -12,6 +22,11 @@ export default class AdditionalPaymentRequests extends LightningElement {
     collapsedIds = new Set();
     wiredResult;
     subscription;
+    withdrawTarget;
+    withdrawReason = '';
+    withdrawError;
+    isWithdrawing = false;
+    reasonRequiredMessage = REASON_REQUIRED_MESSAGE;
 
     @wire(MessageContext)
     messageContext;
@@ -74,5 +89,68 @@ export default class AdditionalPaymentRequests extends LightningElement {
             collapsed.add(id);
         }
         this.collapsedIds = collapsed;
+    }
+
+    openWithdraw(event) {
+        const id = event.currentTarget.dataset.id;
+        this.withdrawTarget = this.requests.find((request) => request.id === id);
+        this.withdrawReason = '';
+        this.withdrawError = undefined;
+    }
+
+    // Cancel and close leave the request unchanged and send nothing
+    closeWithdraw() {
+        if (this.isWithdrawing) {
+            return;
+        }
+        this.withdrawTarget = undefined;
+        this.withdrawReason = '';
+        this.withdrawError = undefined;
+    }
+
+    handleReasonChange(event) {
+        this.withdrawReason = event.detail.value || '';
+        const input = event.target;
+        if (input && typeof input.setCustomValidity === 'function') {
+            input.setCustomValidity('');
+            input.reportValidity();
+        }
+    }
+
+    async confirmWithdraw() {
+        if (this.isWithdrawing) {
+            return;
+        }
+        const reasonInput = this.template.querySelector('[data-id="withdraw-reason"]');
+        const reason = (this.withdrawReason || '').trim();
+        if (!reason) {
+            reasonInput.setCustomValidity(REASON_REQUIRED_MESSAGE);
+            reasonInput.reportValidity();
+            return;
+        }
+        reasonInput.setCustomValidity('');
+
+        this.isWithdrawing = true;
+        this.withdrawError = undefined;
+        try {
+            await withdrawRequest({
+                caseId: this.recordId,
+                paymentId: this.withdrawTarget.id,
+                reason
+            });
+            this.isWithdrawing = false;
+            this.closeWithdraw();
+            if (this.wiredResult) {
+                await refreshApex(this.wiredResult);
+            }
+        } catch (error) {
+            this.withdrawError = reduceError(error);
+            // The status may have changed since the page loaded (e.g. paid); refresh so the section is current
+            if (this.wiredResult) {
+                refreshApex(this.wiredResult);
+            }
+        } finally {
+            this.isWithdrawing = false;
+        }
     }
 }

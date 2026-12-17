@@ -29,6 +29,17 @@ public with sharing class AdditionalPaymentController {
         }
     }
 
+    @AuraEnabled
+    public static void withdrawRequest(Id caseId, Id paymentId, String reason) {
+        try {
+            AdditionalPaymentService.withdraw(caseId, paymentId, reason);
+        } catch (AdditionalPaymentService.ServiceException e) {
+            throw toAuraException(e.getMessage());
+        } catch (Exception e) {
+            throw unexpected(e, 'AdditionalPaymentController.withdrawRequest');
+        }
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<AdditionalPaymentService.AdditionalPaymentRequest> getAdditionalPayments(Id caseId) {
         try {

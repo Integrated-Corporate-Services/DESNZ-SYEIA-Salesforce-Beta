@@ -5,6 +5,12 @@
 public with sharing class AdditionalPaymentService {
     public static final String PAYMENT_TYPE_ADDITIONAL = 'Additional payment';
     public static final String STATUS_REQUESTED = 'Additional payment requested';
+    public static final String STATUS_WITHDRAWN = 'Request withdrawn';
+    public static final Integer WITHDRAWAL_REASON_MAX_LENGTH = 131072;
+    public static final String WITHDRAWAL_REASON_REQUIRED_MESSAGE = 'Enter a reason for withdrawing this request';
+    public static final String WITHDRAW_NOT_AUTHORISED_MESSAGE = 'You do not have permission to withdraw additional payment requests.';
+    public static final String CANNOT_WITHDRAW_MESSAGE = 'This additional payment request can no longer be withdrawn because its payment status has changed.';
+    public static final String WITHDRAW_NO_ACCESS_MESSAGE = 'You do not have access to withdraw this additional payment request.';
     public static final Integer DESCRIPTION_MAX_LENGTH = 255;
     public static final Integer SUBMISSION_KEY_MAX_LENGTH = 64;
     public static final Set<String> BLOCKED_CASE_STATUSES = new Set<String>{ 'Withdrawn', 'Archived', 'Invalid' };
@@ -49,6 +55,13 @@ public with sharing class AdditionalPaymentService {
         public Date requestedDate;
         @AuraEnabled
         public String status;
+        @AuraEnabled
+        public String withdrawalReason;
+        @AuraEnabled
+        public Boolean isWithdrawn;
+        // True only while the status is still requested and the user holds the request permission
+        @AuraEnabled
+        public Boolean canWithdraw;
     }
 
     // Case Officers and Decision Managers (PS_Additional_Payment_Request) hold this permission
@@ -190,6 +203,8 @@ public with sharing class AdditionalPaymentService {
         if (caseId == null || !hasViewPermission()) {
             return requests;
         }
+        Boolean canRequest = hasPermission();
+        Map<String, String> statusLabels = getStatusLabels();
         Integer requestNumber = 0;
         for (Payment__c payment : [
             SELECT
@@ -198,7 +213,8 @@ public with sharing class AdditionalPaymentService {
                 Total_Amount__c,
                 Description__c,
                 Requested_Date__c,
-                toLabel(Status__c)
+                Status__c,
+                Withdrawal_Reason__c
             FROM Payment__c
             WHERE Case__c = :caseId AND Payment_Type__c = :PAYMENT_TYPE_ADDITIONAL
             WITH USER_MODE
@@ -212,10 +228,139 @@ public with sharing class AdditionalPaymentService {
             request.amount = payment.Total_Amount__c;
             request.description = payment.Description__c;
             request.requestedDate = payment.Requested_Date__c;
-            request.status = payment.Status__c;
+            request.status = statusLabels.containsKey(payment.Status__c)
+                ? statusLabels.get(payment.Status__c)
+                : payment.Status__c;
+            request.isWithdrawn = payment.Status__c == STATUS_WITHDRAWN;
+            request.withdrawalReason = request.isWithdrawn ? payment.Withdrawal_Reason__c : null;
+            request.canWithdraw = canRequest && payment.Status__c == STATUS_REQUESTED;
             requests.add(request);
         }
         return requests;
+    }
+
+    /**
+     * Withdraws one unpaid additional payment request. Runs entirely in user mode: the user needs the request
+     * permission plus object, field and record edit access. The record is locked while its status is re-checked,
+     * so a payment completed (or withdrawn by someone else) after the page loaded cannot be withdrawn. The Case is
+     * never updated.
+     */
+    public static void withdraw(Id caseId, Id paymentId, String reason) {
+        if (!hasPermission()) {
+            throw new ServiceException(WITHDRAW_NOT_AUTHORISED_MESSAGE);
+        }
+        String trimmedReason = reason == null ? null : reason.trim();
+        if (String.isBlank(trimmedReason)) {
+            throw new ServiceException(WITHDRAWAL_REASON_REQUIRED_MESSAGE);
+        }
+        if (trimmedReason.length() > WITHDRAWAL_REASON_MAX_LENGTH) {
+            throw new ServiceException(
+                'The reason for withdrawing must be ' + WITHDRAWAL_REASON_MAX_LENGTH + ' characters or fewer.'
+            );
+        }
+        if (caseId == null || paymentId == null) {
+            throw new ServiceException('The additional payment request could not be found.');
+        }
+
+        Savepoint beforeSave = Database.setSavepoint();
+        Payment__c payment = lockPayment(caseId, paymentId);
+        if (payment.Status__c != STATUS_REQUESTED) {
+            throw new ServiceException(CANNOT_WITHDRAW_MESSAGE);
+        }
+        // Record-level edit access comes from ownership or the role hierarchy (View All only grants read)
+        if (!hasRecordEditAccess(payment.Id)) {
+            throw new ServiceException(WITHDRAW_NO_ACCESS_MESSAGE);
+        }
+
+        Payment__c withdrawal = new Payment__c(
+            Id = payment.Id,
+            Status__c = STATUS_WITHDRAWN,
+            Withdrawal_Reason__c = trimmedReason,
+            Withdrawn_Date__c = Date.today()
+        );
+        try {
+            Database.update(withdrawal, AccessLevel.USER_MODE);
+        } catch (DmlException e) {
+            logError(
+                'Additional payment request ' + payment.Id + ' not withdrawn: ' + e.getMessage(),
+                'AdditionalPaymentService.withdraw'
+            );
+            if (e.getDmlType(0) == StatusCode.INSUFFICIENT_ACCESS_OR_READONLY) {
+                throw new ServiceException(WITHDRAW_NO_ACCESS_MESSAGE);
+            }
+            throw new ServiceException('The additional payment request could not be withdrawn. Try again.');
+        }
+
+        AdditionalPaymentGateway.Withdrawal event = new AdditionalPaymentGateway.Withdrawal();
+        event.caseId = payment.Case__c;
+        event.caseType = payment.Case__r.Case_Type__c;
+        event.awsApplicationId = payment.Case__r.AWS_Application_Id__c;
+        event.paymentRequestId = payment.Submission_Key__c;
+        event.applicantEmail = payment.Applicant_Contact_Email__c;
+        event.withdrawnDate = withdrawal.Withdrawn_Date__c;
+
+        try {
+            AdditionalPaymentGateway.getWithdrawalSender().send(event);
+        } catch (Exception e) {
+            // Not queued for AWS: undo the withdrawal so Salesforce and AWS stay in step
+            Database.rollback(beforeSave);
+            logError(
+                'Additional payment withdrawal not queued for AWS, withdrawal rolled back. Payment ' +
+                    payment.Id +
+                    ', paymentRequestId=' +
+                    payment.Submission_Key__c +
+                    ': ' +
+                    e.getMessage(),
+                'AdditionalPaymentService.withdraw'
+            );
+            throw new ServiceException('The additional payment request could not be withdrawn. Try again later.');
+        }
+    }
+
+    // FOR UPDATE holds the row until this transaction ends, so concurrent status changes wait and are re-checked
+    private static Payment__c lockPayment(Id caseId, Id paymentId) {
+        List<Payment__c> payments;
+        try {
+            payments = [
+                SELECT
+                    Id,
+                    Case__c,
+                    Case__r.Case_Type__c,
+                    Case__r.AWS_Application_Id__c,
+                    Status__c,
+                    Submission_Key__c,
+                    Applicant_Contact_Email__c
+                FROM Payment__c
+                WHERE Id = :paymentId AND Case__c = :caseId AND Payment_Type__c = :PAYMENT_TYPE_ADDITIONAL
+                WITH USER_MODE
+                LIMIT 1
+                FOR UPDATE
+            ];
+        } catch (QueryException e) {
+            // USER_MODE throws when the user lacks object or field access
+            throw new ServiceException(WITHDRAW_NO_ACCESS_MESSAGE);
+        }
+        if (payments.isEmpty()) {
+            throw new ServiceException('The additional payment request could not be found.');
+        }
+        return payments[0];
+    }
+
+    private static Boolean hasRecordEditAccess(Id recordId) {
+        List<UserRecordAccess> access = [
+            SELECT RecordId, HasEditAccess
+            FROM UserRecordAccess
+            WHERE UserId = :UserInfo.getUserId() AND RecordId = :recordId
+        ];
+        return !access.isEmpty() && access[0].HasEditAccess;
+    }
+
+    private static Map<String, String> getStatusLabels() {
+        Map<String, String> labels = new Map<String, String>();
+        for (Schema.PicklistEntry entry : Payment__c.Status__c.getDescribe().getPicklistValues()) {
+            labels.put(entry.getValue(), entry.getLabel());
+        }
+        return labels;
     }
 
     private static Case__c getCase(Id caseId) {
