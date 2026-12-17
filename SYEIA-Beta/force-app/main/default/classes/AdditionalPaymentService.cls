@@ -298,6 +298,9 @@ public with sharing class AdditionalPaymentService {
         event.paymentRequestId = payment.Submission_Key__c;
         event.applicantEmail = payment.Applicant_Contact_Email__c;
         event.withdrawnDate = withdrawal.Withdrawn_Date__c;
+        event.createdById = UserInfo.getUserId();
+        // The time the withdrawal was saved, as 2455 sends the time the request was saved
+        event.createdDate = [SELECT LastModifiedDate FROM Payment__c WHERE Id = :payment.Id].LastModifiedDate;
 
         try {
             AdditionalPaymentGateway.getWithdrawalSender().send(event);

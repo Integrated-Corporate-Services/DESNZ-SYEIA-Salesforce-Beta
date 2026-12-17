@@ -70,10 +70,12 @@ public with sharing class AdditionalPaymentGateway {
         public String paymentRequestId;
         public String applicantEmail;
         public Date withdrawnDate;
+        public Id createdById;
+        public Datetime createdDate;
     }
 
     public interface WithdrawalSender {
-        void send(Withdrawal withdrawal);
+        Result send(Withdrawal withdrawal);
     }
 
     @TestVisible
@@ -83,24 +85,20 @@ public with sharing class AdditionalPaymentGateway {
         return withdrawalSenderOverride != null ? withdrawalSenderOverride : new EventRelayWithdrawalSender();
     }
 
-    /**
-     * Withdrawals use the agreed AWS withdrawal contract: routing values in their own event fields and only the
-     * payment details in Payload__c. The 2455 request fields (AWS_Application_Id__c, Case__c, Payment_Request_Id__c)
-     * are left empty so the event matches that contract.
-     */
+    // Same event fields and envelope as EventRelaySender; only the event type and nested payload differ
     public class EventRelayWithdrawalSender implements WithdrawalSender {
-        public void send(Withdrawal withdrawal) {
+        public Result send(Withdrawal withdrawal) {
+            String sourceEventId = UUID.randomUUID().toString();
             Additional_Payment_Event__e event = (Additional_Payment_Event__e) Additional_Payment_Event__e.SObjectType.newSObject(
                 null,
                 true
             );
             event.Event_Type__c = WITHDRAWN_EVENT_TYPE;
-            event.Schema_Version__c = SCHEMA_VERSION;
-            event.Application_Id__c = withdrawal.awsApplicationId;
-            event.Application_Type__c = APPLICATION_TYPE_BY_CASE_TYPE.get(withdrawal.caseType);
-            event.Correlation_Id__c = event.EventUuid;
-            event.Case_Id__c = withdrawal.caseId;
-            event.Payload__c = buildWithdrawalPayload(withdrawal);
+            event.AWS_Application_Id__c = withdrawal.awsApplicationId;
+            event.Case__c = withdrawal.caseId;
+            event.Payment_Request_Id__c = withdrawal.paymentRequestId;
+            // AWS requires the withdrawal correlationId to be this event's own EventUuid (requests use paymentRequestId)
+            event.Payload__c = buildWithdrawalPayload(withdrawal, sourceEventId, event.EventUuid);
 
             AdditionalPaymentPublishCallback callback = new AdditionalPaymentPublishCallback(
                 new Map<String, String>{ event.EventUuid => withdrawal.paymentRequestId }
@@ -108,13 +106,27 @@ public with sharing class AdditionalPaymentGateway {
             Database.SaveResult saveResult = EventBus.publish(event, callback);
             ensureQueued(saveResult, withdrawal.paymentRequestId);
             publishedEvents.add(event);
+
+            Result result = new Result();
+            result.sourceEventId = sourceEventId;
+            return result;
         }
     }
 
     @TestVisible
-    private static String buildWithdrawalPayload(Withdrawal withdrawal) {
+    private static String buildWithdrawalPayload(Withdrawal withdrawal, String sourceEventId, String correlationId) {
         JSONGenerator gen = JSON.createGenerator(false);
-        gen.writeStartObject();
+        writeEnvelopeStart(
+            gen,
+            sourceEventId,
+            WITHDRAWN_EVENT_TYPE,
+            withdrawal.awsApplicationId,
+            withdrawal.caseType,
+            correlationId,
+            withdrawal.caseId,
+            withdrawal.createdById,
+            withdrawal.createdDate
+        );
         writeStringOrNull(gen, 'paymentRequestId', withdrawal.paymentRequestId);
         gen.writeStringField('paymentStatus', WITHDRAWN_PAYMENT_STATUS);
         writeStringOrNull(
@@ -123,6 +135,7 @@ public with sharing class AdditionalPaymentGateway {
             withdrawal.withdrawnDate == null ? null : String.valueOf(withdrawal.withdrawnDate)
         );
         writeStringOrNull(gen, 'applicantContactEmail', withdrawal.applicantEmail);
+        gen.writeEndObject();
         gen.writeEndObject();
         return gen.getAsString();
     }
@@ -185,22 +198,17 @@ public with sharing class AdditionalPaymentGateway {
     @TestVisible
     private static String buildPayload(Request request, String sourceEventId) {
         JSONGenerator gen = JSON.createGenerator(false);
-        gen.writeStartObject();
-        gen.writeStringField('sourceEventId', sourceEventId);
-        gen.writeStringField('eventType', EVENT_TYPE);
-        gen.writeStringField('schemaVersion', SCHEMA_VERSION);
-        writeStringOrNull(gen, 'applicationId', request.awsApplicationId);
-        writeStringOrNull(gen, 'applicationType', APPLICATION_TYPE_BY_CASE_TYPE.get(request.caseType));
-        writeStringOrNull(gen, 'correlationId', request.submissionKey);
-        writeStringOrNull(gen, 'caseId', request.caseId);
-        writeStringOrNull(gen, 'createdById', request.createdById);
-        writeStringOrNull(
+        writeEnvelopeStart(
             gen,
-            'createdDate',
-            request.createdDate == null ? null : request.createdDate.formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'')
+            sourceEventId,
+            EVENT_TYPE,
+            request.awsApplicationId,
+            request.caseType,
+            request.submissionKey,
+            request.caseId,
+            request.createdById,
+            request.createdDate
         );
-        gen.writeFieldName('payload');
-        gen.writeStartObject();
         writeStringOrNull(gen, 'paymentRequestId', request.submissionKey);
         gen.writeStringField('recipientType', RECIPIENT_TYPE);
         writeStringOrNull(gen, 'applicantContactEmail', request.applicantEmail);
@@ -220,6 +228,36 @@ public with sharing class AdditionalPaymentGateway {
         gen.writeEndObject();
         gen.writeEndObject();
         return gen.getAsString();
+    }
+
+    // Shared envelope header for every additional payment event; leaves the nested payload object open
+    private static void writeEnvelopeStart(
+        JSONGenerator gen,
+        String sourceEventId,
+        String eventType,
+        String awsApplicationId,
+        String caseType,
+        String correlationId,
+        Id caseId,
+        Id createdById,
+        Datetime createdDate
+    ) {
+        gen.writeStartObject();
+        gen.writeStringField('sourceEventId', sourceEventId);
+        gen.writeStringField('eventType', eventType);
+        gen.writeStringField('schemaVersion', SCHEMA_VERSION);
+        writeStringOrNull(gen, 'applicationId', awsApplicationId);
+        writeStringOrNull(gen, 'applicationType', APPLICATION_TYPE_BY_CASE_TYPE.get(caseType));
+        writeStringOrNull(gen, 'correlationId', correlationId);
+        writeStringOrNull(gen, 'caseId', caseId);
+        writeStringOrNull(gen, 'createdById', createdById);
+        writeStringOrNull(
+            gen,
+            'createdDate',
+            createdDate == null ? null : createdDate.formatGmt('yyyy-MM-dd\'T\'HH:mm:ss.SSS\'Z\'')
+        );
+        gen.writeFieldName('payload');
+        gen.writeStartObject();
     }
 
     private static void writeStringOrNull(JSONGenerator gen, String key, String value) {
