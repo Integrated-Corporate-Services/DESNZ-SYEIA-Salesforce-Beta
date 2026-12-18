@@ -778,9 +778,33 @@ TEXT(YEAR(TODAY()))</expression>
         <expression>IF({!IncludeOutstandingWayleaves.value}, &apos;3. &apos;, null)</expression>
     </formulas>
     <formulas>
+        <description>Company address if one exists, otherwise the Applicant/Representative address.</description>
+        <name>formula_Address_Line1</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!Get_Address.Id}), {!Get_Applicant_Address.Address_Line1__c}, {!Get_Address.Address_Line1__c})</expression>
+    </formulas>
+    <formulas>
+        <description>Company address if one exists, otherwise the Applicant/Representative address.</description>
+        <name>formula_Address_Line2</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!Get_Address.Id}), {!Get_Applicant_Address.Address_Line_2__c}, {!Get_Address.Address_Line_2__c})</expression>
+    </formulas>
+    <formulas>
+        <description>Company address if one exists, otherwise the Applicant/Representative address.</description>
+        <name>formula_Address_Postcode</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!Get_Address.Id}), {!Get_Applicant_Address.Postcode__c}, {!Get_Address.Postcode__c})</expression>
+    </formulas>
+    <formulas>
+        <description>Company address if one exists, otherwise the Applicant/Representative address.</description>
+        <name>formula_Address_TownCity</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!Get_Address.Id}), {!Get_Applicant_Address.Town_City__c}, {!Get_Address.Town_City__c})</expression>
+    </formulas>
+    <formulas>
         <name>formula_TokenData</name>
         <dataType>String</dataType>
-        <expression>&apos;{&apos; &amp; {!formula_TokenDataUserBlock} &amp; &apos;  &quot;Asset_Line_Voltage&quot;: &quot;&apos; &amp; TEXT({!Get_Asset_Using_reordId.Line_Voltage__c}) &amp; &apos;&quot;,  &quot;Application_Date&quot;: &quot;&apos; &amp; {!formula_ApplicationDate} &amp; &apos;&quot;,  &quot;DESNZ_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Name} &amp; &apos;&quot;,  &quot;Operator_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Applicant_Reference__c} &amp; &apos;&quot;, &quot;DNO_Name&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.DNO__r.Name} &amp; &apos;&quot;,  &quot;Applicant_Name&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Applicant_Name_Formula__c} &amp; &apos;&quot;,  &quot;DNO_Address_Line1&quot;: &quot;&apos; &amp; {!Get_Address.Address_Line1__c} &amp; &apos;&quot;,  &quot;DNO_Address_Line2&quot;: &quot;&apos; &amp; {!Get_Address.Address_Line_2__c} &amp; &apos;&quot;,  &quot;DNO_Address_TownCity&quot;: &quot;&apos; &amp; {!Get_Address.Town_City__c} &amp; &apos;&quot;,  &quot;DNO_Address_Postcode&quot;: &quot;&apos; &amp; {!Get_Address.Postcode__c} &amp; &apos;&quot;,  &quot;Current_Date&quot;: &quot;&apos; &amp; {!formula_CurrentDate} &amp; &apos;&quot;,  &quot;IF_IncludeOutstandingWayleaves&quot;: &apos; &amp; IF({!IncludeOutstandingWayleaves.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Outstanding_Wayleaves&quot;: &quot;&apos; &amp; {!formula_OutstandingWayleavesNumber} &amp; {!Outstanding_Wayleaves} &amp; &apos;&quot;,  &quot;Outstanding_Wayleaves_Reason&quot;: &quot;&apos; &amp; {!Outstanding_Wayleaves_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeNaturalEnglandNRWAssent&quot;: &apos; &amp; IF({!IncludeNaturalEnglandNRWAssent.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Natural_England_NRW_Assent&quot;: &quot;&apos; &amp; {!formula_NaturalEnglandNRWAssentNumber} &amp; {!Natural_England_NRW_Assent} &amp; &apos;&quot;,  &quot;Natural_England_NRW_Assent_Reason&quot;: &quot;&apos; &amp; {!Natural_England_NRW_Assent_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeHistoricEnglandCadwConsent&quot;: &apos; &amp; IF({!IncludeHistoricEnglandCadwConsent.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Historic_England_Cadw_Consent&quot;: &quot;&apos; &amp; {!formula_HistoricEnglandCadwConsentNumber} &amp; {!Historic_England_Cadw_Consent} &amp; &apos;&quot;,  &quot;Historic_England_Cadw_Consent_Reason&quot;: &quot;&apos; &amp; {!Historic_England_Cadw_Consent_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeEcologySurvey&quot;: &apos; &amp; IF({!IncludeEcologySurvey.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Ecology_Survey&quot;: &quot;&apos; &amp; {!formula_EcologySurveyNumber} &amp; {!Ecology_Survey} &amp; &apos;&quot;,  &quot;Ecology_Survey_Reason&quot;: &quot;&apos; &amp; {!Ecology_Survey_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeAvoidBirdFeeding&quot;: &apos; &amp; IF({!IncludeAvoidBirdBreeding.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Avoiding_Bird_Breeding&quot;: &quot;&apos; &amp; {!formula_AvoidBirdBreedingNumber} &amp; {!Avoiding_Bird_Breeding} &amp; &apos;&quot;,  &quot;Avoiding_Bird_Breeding_Reason&quot;: &quot;&apos; &amp; {!Avoiding_Bird_Breeding_Reason} &amp; &apos;&quot;, &quot;Project_Name&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Project_name__c} &amp; &apos;&quot;, &quot;IF_IncludeTreeProtection&quot;: &apos; &amp; IF({!IncludeTreeProtection.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Tree_Protection&quot;: &quot;&apos; &amp; {!formula_TreeProtectionNumber} &amp; {!Tree_Protection} &amp; &apos;&quot;,  &quot;Tree_Protection_Reason&quot;: &quot;&apos; &amp; {!Tree_Protection_Reason} &amp; &apos;&quot;, &quot;Tolerance_Required_Meters&quot;: &quot;&apos; &amp; TEXT({!Get_Case_Using_recordId.Tolerance_Value__c}) &amp; &apos;&quot;, &quot;Plan_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Plan_Reference__c}  &amp; &apos;&quot;, &quot;Expiration_Duration&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Estimated_Duration_Of_Works__c}  &amp; &apos;&quot;, &quot;Parish_List&quot;: &quot;&apos; &amp; {!varListParishNames} &amp; &apos;&quot;, &quot;LPA_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Name_of_LPA__c} &amp; &apos;&quot;, &quot;IF_RequestApproval&quot;: &apos; &amp; IF({!Request_Approval.value}= true, &quot;true&quot;, &quot;false&quot;) &amp;&apos; }&apos;</expression>
+        <expression>&apos;{&apos; &amp; {!formula_TokenDataUserBlock} &amp; &apos;  &quot;Asset_Line_Voltage&quot;: &quot;&apos; &amp; TEXT({!Get_Asset_Using_reordId.Line_Voltage__c}) &amp; &apos;&quot;,  &quot;Application_Date&quot;: &quot;&apos; &amp; {!formula_ApplicationDate} &amp; &apos;&quot;,  &quot;DESNZ_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Name} &amp; &apos;&quot;,  &quot;Operator_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Applicant_Reference__c} &amp; &apos;&quot;, &quot;DNO_Name&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.DNO__r.Name} &amp; &apos;&quot;,  &quot;Applicant_Name&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Applicant_Name_Formula__c} &amp; &apos;&quot;,  &quot;DNO_Address_Line1&quot;: &quot;&apos; &amp; {!formula_Address_Line1} &amp; &apos;&quot;,  &quot;DNO_Address_Line2&quot;: &quot;&apos; &amp; {!formula_Address_Line2} &amp; &apos;&quot;,  &quot;DNO_Address_TownCity&quot;: &quot;&apos; &amp; {!formula_Address_TownCity} &amp; &apos;&quot;,  &quot;DNO_Address_Postcode&quot;: &quot;&apos; &amp; {!formula_Address_Postcode} &amp; &apos;&quot;,  &quot;Current_Date&quot;: &quot;&apos; &amp; {!formula_CurrentDate} &amp; &apos;&quot;,  &quot;IF_IncludeOutstandingWayleaves&quot;: &apos; &amp; IF({!IncludeOutstandingWayleaves.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Outstanding_Wayleaves&quot;: &quot;&apos; &amp; {!formula_OutstandingWayleavesNumber} &amp; {!Outstanding_Wayleaves} &amp; &apos;&quot;,  &quot;Outstanding_Wayleaves_Reason&quot;: &quot;&apos; &amp; {!Outstanding_Wayleaves_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeNaturalEnglandNRWAssent&quot;: &apos; &amp; IF({!IncludeNaturalEnglandNRWAssent.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Natural_England_NRW_Assent&quot;: &quot;&apos; &amp; {!formula_NaturalEnglandNRWAssentNumber} &amp; {!Natural_England_NRW_Assent} &amp; &apos;&quot;,  &quot;Natural_England_NRW_Assent_Reason&quot;: &quot;&apos; &amp; {!Natural_England_NRW_Assent_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeHistoricEnglandCadwConsent&quot;: &apos; &amp; IF({!IncludeHistoricEnglandCadwConsent.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Historic_England_Cadw_Consent&quot;: &quot;&apos; &amp; {!formula_HistoricEnglandCadwConsentNumber} &amp; {!Historic_England_Cadw_Consent} &amp; &apos;&quot;,  &quot;Historic_England_Cadw_Consent_Reason&quot;: &quot;&apos; &amp; {!Historic_England_Cadw_Consent_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeEcologySurvey&quot;: &apos; &amp; IF({!IncludeEcologySurvey.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Ecology_Survey&quot;: &quot;&apos; &amp; {!formula_EcologySurveyNumber} &amp; {!Ecology_Survey} &amp; &apos;&quot;,  &quot;Ecology_Survey_Reason&quot;: &quot;&apos; &amp; {!Ecology_Survey_Reason} &amp; &apos;&quot;,  &quot;IF_IncludeAvoidBirdFeeding&quot;: &apos; &amp; IF({!IncludeAvoidBirdBreeding.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Avoiding_Bird_Breeding&quot;: &quot;&apos; &amp; {!formula_AvoidBirdBreedingNumber} &amp; {!Avoiding_Bird_Breeding} &amp; &apos;&quot;,  &quot;Avoiding_Bird_Breeding_Reason&quot;: &quot;&apos; &amp; {!Avoiding_Bird_Breeding_Reason} &amp; &apos;&quot;, &quot;Project_Name&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Project_name__c} &amp; &apos;&quot;, &quot;IF_IncludeTreeProtection&quot;: &apos; &amp; IF({!IncludeTreeProtection.value}, &quot;true&quot;, &quot;false&quot;) &amp; &apos;,  &quot;Tree_Protection&quot;: &quot;&apos; &amp; {!formula_TreeProtectionNumber} &amp; {!Tree_Protection} &amp; &apos;&quot;,  &quot;Tree_Protection_Reason&quot;: &quot;&apos; &amp; {!Tree_Protection_Reason} &amp; &apos;&quot;, &quot;Tolerance_Required_Meters&quot;: &quot;&apos; &amp; TEXT({!Get_Case_Using_recordId.Tolerance_Value__c}) &amp; &apos;&quot;, &quot;Plan_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Plan_Reference__c}  &amp; &apos;&quot;, &quot;Expiration_Duration&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Estimated_Duration_Of_Works__c}  &amp; &apos;&quot;, &quot;Parish_List&quot;: &quot;&apos; &amp; {!varListParishNames} &amp; &apos;&quot;, &quot;LPA_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Name_of_LPA__c} &amp; &apos;&quot;, &quot;IF_RequestApproval&quot;: &apos; &amp; IF({!Request_Approval.value}= true, &quot;true&quot;, &quot;false&quot;) &amp;&apos; }&apos;</expression>
     </formulas>
     <formulas>
         <name>formula_TokenDataUserBlock</name>
@@ -976,7 +1000,7 @@ TEXT(YEAR(TODAY()))</expression>
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Get_Parishes_Using_recordId</targetReference>
+            <targetReference>Get_Applicant_Address</targetReference>
         </connector>
         <faultConnector>
             <isGoTo>true</isGoTo>
@@ -988,6 +1012,32 @@ TEXT(YEAR(TODAY()))</expression>
             <operator>EqualTo</operator>
             <value>
                 <elementReference>Get_Case_Using_recordId.DNO__c</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Address__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <description>Fallback for the letter address block. The S37 portal form only captures the contact person&apos;s address (contact_person_* in the payload), which InboundForm_S37Config maps onto the Applicant/Representative party, so many Cases have no Address against the Company party.</description>
+        <name>Get_Applicant_Address</name>
+        <label>Get Applicant Address</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Get_Parishes_Using_recordId</targetReference>
+        </connector>
+        <faultConnector>
+            <isGoTo>true</isGoTo>
+            <targetReference>Get_S37_Consent_Letter_DocumentTemplate_Nebula_Logger</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Party__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Case_Using_recordId.DNO__r.Representative__c</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
