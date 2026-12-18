@@ -3,7 +3,8 @@
  *
  * EventRelaySender publishes an Additional_Payment_Event__e (Publish After Commit). The
  * Casework_Event_Channel__chn / Case_Event_Relay already used for Further Information Requests
- * forwards it to AWS EventBridge.
+ * forwards it to AWS EventBridge. Payload__c is the event's only custom field: every value AWS needs is
+ * in its JSON envelope (AWS asked for no duplicate fields outside it).
  *
  * Three different outcomes:
  *   1. Queued    - EventBus.publish accepted the event. send() returns normally. If it is rejected,
@@ -85,7 +86,7 @@ public with sharing class AdditionalPaymentGateway {
         return withdrawalSenderOverride != null ? withdrawalSenderOverride : new EventRelayWithdrawalSender();
     }
 
-    // Same event fields and envelope as EventRelaySender; only the event type and nested payload differ
+    // Same envelope as EventRelaySender; only the event type, correlationId and nested payload differ
     public class EventRelayWithdrawalSender implements WithdrawalSender {
         public Result send(Withdrawal withdrawal) {
             String sourceEventId = UUID.randomUUID().toString();
@@ -93,10 +94,6 @@ public with sharing class AdditionalPaymentGateway {
                 null,
                 true
             );
-            event.Event_Type__c = WITHDRAWN_EVENT_TYPE;
-            event.AWS_Application_Id__c = withdrawal.awsApplicationId;
-            event.Case__c = withdrawal.caseId;
-            event.Payment_Request_Id__c = withdrawal.paymentRequestId;
             // AWS requires the withdrawal correlationId to be this event's own EventUuid (requests use paymentRequestId)
             event.Payload__c = buildWithdrawalPayload(withdrawal, sourceEventId, event.EventUuid);
 
@@ -158,10 +155,6 @@ public with sharing class AdditionalPaymentGateway {
                 null,
                 true
             );
-            event.Event_Type__c = EVENT_TYPE;
-            event.AWS_Application_Id__c = request.awsApplicationId;
-            event.Case__c = request.caseId;
-            event.Payment_Request_Id__c = request.submissionKey;
             event.Payload__c = buildPayload(request, sourceEventId);
 
             AdditionalPaymentPublishCallback callback = new AdditionalPaymentPublishCallback(

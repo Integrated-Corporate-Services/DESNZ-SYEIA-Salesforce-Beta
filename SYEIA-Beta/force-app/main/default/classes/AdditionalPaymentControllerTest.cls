@@ -283,13 +283,13 @@ private class AdditionalPaymentControllerTest {
             ];
             Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size(), 'One event per request');
             Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
-            Assert.areEqual(SUBMISSION_KEY, event.Payment_Request_Id__c);
-            Assert.areEqual(String.valueOf(caseId), event.Case__c);
-            Assert.areEqual('APP-ADDPAY-001', event.AWS_Application_Id__c);
 
             Map<String, Object> envelope = (Map<String, Object>) System.JSON.deserializeUntyped(event.Payload__c);
+            Assert.areEqual(String.valueOf(caseId), envelope.get('caseId'));
+            Assert.areEqual('APP-ADDPAY-001', envelope.get('applicationId'));
             Assert.areEqual('NWL', envelope.get('applicationType'));
             Map<String, Object> payload = (Map<String, Object>) envelope.get('payload');
+            Assert.areEqual(SUBMISSION_KEY, payload.get('paymentRequestId'));
             Assert.areEqual(saved.Applicant_Contact_Email__c, payload.get('applicantContactEmail'));
             Assert.areEqual(saved.Total_Amount__c, (Decimal) payload.get('amountPayable'));
             Assert.areEqual(saved.Description__c, payload.get('invoiceDescription'));
