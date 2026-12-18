@@ -84,7 +84,7 @@ private class AdditionalPaymentGatewayTest {
     }
 
     @IsTest
-    static void eventRelaySenderQueuesEventWithRoutingFields() {
+    static void eventRelaySenderQueuesEventWithEnvelopeInPayload() {
         Test.startTest();
         AdditionalPaymentGateway.Result result = new AdditionalPaymentGateway.EventRelaySender()
             .send(buildRequest('Section 37'));
@@ -92,13 +92,13 @@ private class AdditionalPaymentGatewayTest {
 
         Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size());
         Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
-        Assert.areEqual('ADDITIONAL_PAYMENT_REQUEST', event.Event_Type__c);
-        Assert.areEqual('APP-UUID-1', event.AWS_Application_Id__c);
-        Assert.areEqual(String.valueOf(CASE_ID), event.Case__c);
-        Assert.areEqual(KEY, event.Payment_Request_Id__c);
         Assert.isNotNull(event.EventUuid, 'EventUuid must be set before publishing so callbacks can be matched');
         Map<String, Object> envelope = (Map<String, Object>) System.JSON.deserializeUntyped(event.Payload__c);
         Assert.areEqual(result.sourceEventId, envelope.get('sourceEventId'));
+        Assert.areEqual('ADDITIONAL_PAYMENT_REQUEST', envelope.get('eventType'));
+        Assert.areEqual('APP-UUID-1', envelope.get('applicationId'));
+        Assert.areEqual(String.valueOf(CASE_ID), envelope.get('caseId'));
+        Assert.areEqual(KEY, ((Map<String, Object>) envelope.get('payload')).get('paymentRequestId'));
     }
 
     private static AdditionalPaymentGateway.Withdrawal buildWithdrawal() {
@@ -140,20 +140,19 @@ private class AdditionalPaymentGatewayTest {
     }
 
     @IsTest
-    static void withdrawalSenderQueuesEventWithRequestRoutingFields() {
+    static void withdrawalSenderQueuesEventWithEnvelopeInPayload() {
         Test.startTest();
         AdditionalPaymentGateway.Result result = AdditionalPaymentGateway.getWithdrawalSender().send(buildWithdrawal());
         Test.stopTest();
 
         Assert.areEqual(1, AdditionalPaymentGateway.publishedEvents.size());
         Additional_Payment_Event__e event = AdditionalPaymentGateway.publishedEvents[0];
-        Assert.areEqual('ADDITIONAL_PAYMENT_WITHDRAWN', event.Event_Type__c);
-        Assert.areEqual('APP-UUID-1', event.AWS_Application_Id__c);
-        Assert.areEqual(String.valueOf(CASE_ID), event.Case__c);
-        Assert.areEqual(KEY, event.Payment_Request_Id__c);
         Assert.isNotNull(event.EventUuid, 'EventUuid must be set before publishing so callbacks can be matched');
         Map<String, Object> envelope = (Map<String, Object>) System.JSON.deserializeUntyped(event.Payload__c);
         Assert.areEqual(result.sourceEventId, envelope.get('sourceEventId'));
+        Assert.areEqual('ADDITIONAL_PAYMENT_WITHDRAWN', envelope.get('eventType'));
+        Assert.areEqual('APP-UUID-1', envelope.get('applicationId'));
+        Assert.areEqual(String.valueOf(CASE_ID), envelope.get('caseId'));
         Assert.areEqual(event.EventUuid, envelope.get('correlationId'), 'Withdrawal correlationId is its EventUuid');
         Assert.areNotEqual(KEY, envelope.get('correlationId'));
         Map<String, Object> payload = (Map<String, Object>) envelope.get('payload');
