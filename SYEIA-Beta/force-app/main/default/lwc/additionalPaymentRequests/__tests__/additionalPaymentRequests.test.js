@@ -2,6 +2,8 @@ import { createElement } from '@lwc/engine-dom';
 import AdditionalPaymentRequests, { REASON_REQUIRED_MESSAGE } from 'c/additionalPaymentRequests';
 import getAdditionalPayments from '@salesforce/apex/AdditionalPaymentController.getAdditionalPayments';
 import withdrawRequest from '@salesforce/apex/AdditionalPaymentController.withdrawRequest';
+import getDocumentDownloadUrl from '@salesforce/apex/AdditionalPaymentController.getDocumentDownloadUrl';
+
 import { subscribe } from 'lightning/messageService';
 import { refreshApex } from '@salesforce/apex';
 
@@ -20,6 +22,9 @@ jest.mock(
 );
 jest.mock('@salesforce/apex', () => ({ refreshApex: jest.fn(() => Promise.resolve()) }), { virtual: true });
 jest.mock('@salesforce/apex/AdditionalPaymentController.withdrawRequest', () => ({ default: jest.fn() }), {
+    virtual: true
+});
+jest.mock('@salesforce/apex/AdditionalPaymentController.getDocumentDownloadUrl', () => ({ default: jest.fn() }), {
     virtual: true
 });
 
@@ -264,6 +269,147 @@ describe('c-additional-payment-requests', () => {
             expect(modal(element)).not.toBeNull();
             expect(byId(element, 'withdraw-error').textContent).toContain('can no longer be withdrawn');
             expect(refreshApex).toHaveBeenCalled();
+        });
+    });
+
+    describe('payment details from AWS', () => {
+        const BASE = {
+            id: 'a0x000000000009',
+            requestNumber: 1,
+            applicantEmail: 'alex.smith@applicant.co.uk',
+            amount: 1250,
+            description: 'PINS hearing fee',
+            requestedDate: '2026-09-08',
+            canWithdraw: false,
+            isWithdrawn: false,
+            hasPaymentResponse: true,
+            invoiceReference: 'INV02/NWL00004',
+            invoiceDocumentId: 'inv-doc-1'
+        };
+        const BACS_PROCESSING = {
+            ...BASE,
+            status: 'Processing additional payment',
+            isBacs: true,
+            isPaid: false,
+            paymentMethod: 'BACS',
+            transactionNumber: 'trx-1234',
+            proofOfPayment: [{ title: 'doc1.pdf', fileId: 'file-1' }]
+        };
+        const BACS_PAID = {
+            ...BACS_PROCESSING,
+            status: 'Paid',
+            isPaid: true,
+            amountReceived: 1250,
+            dateReceived: '2026-09-12'
+        };
+        const CARD_PAID = {
+            ...BASE,
+            status: 'Paid',
+            isBacs: false,
+            isPaid: true,
+            paymentMethod: 'Card',
+            amountReceived: 1250,
+            dateReceived: '2026-09-12'
+        };
+
+        const field = (section, name) => section.querySelector(`[data-field="${name}"]`);
+
+        async function renderWith(request) {
+            const element = render();
+            getAdditionalPayments.emit([request]);
+            await flushPromises();
+            return element.shadowRoot.querySelector('section');
+        }
+
+        it('shows no payment details before AWS responds', async () => {
+            const section = await renderWith({ ...REQUESTS[0], hasPaymentResponse: false });
+
+            expect(field(section, 'payment-method')).toBeNull();
+            expect(field(section, 'invoice-reference')).toBeNull();
+        });
+
+        it('shows BACS processing details without received amount or date', async () => {
+            const section = await renderWith(BACS_PROCESSING);
+
+            expect(field(section, 'status').textContent.trim()).toBe('Processing additional payment');
+            expect(field(section, 'payment-method').textContent.trim()).toBe('BACS');
+            expect(field(section, 'transaction-number').textContent.trim()).toBe('trx-1234');
+            expect(field(section, 'proof-of-payment').querySelector('a').textContent).toBe('doc1.pdf');
+            expect(field(section, 'invoice-reference').querySelector('a').textContent).toBe('INV02/NWL00004');
+            expect(field(section, 'amount-received')).toBeNull();
+            expect(field(section, 'date-received')).toBeNull();
+        });
+
+        it('shows "-" when BACS details were not provided', async () => {
+            const section = await renderWith({
+                ...BACS_PROCESSING,
+                transactionNumber: null,
+                proofOfPayment: [],
+                invoiceReference: null,
+                invoiceDocumentId: null
+            });
+
+            expect(field(section, 'transaction-number').textContent.trim()).toBe('-');
+            expect(field(section, 'proof-of-payment').textContent.trim()).toBe('-');
+            expect(field(section, 'invoice-reference').textContent.trim()).toBe('-');
+        });
+
+        it('shows amount and date received once a BACS payment is Paid', async () => {
+            const section = await renderWith(BACS_PAID);
+
+            expect(field(section, 'status').textContent.trim()).toBe('Paid');
+            expect(field(section, 'amount-received').querySelector('lightning-formatted-number').value).toBe(1250);
+            expect(field(section, 'date-received').querySelector('lightning-formatted-date-time').value).toBe(
+                '2026-09-12'
+            );
+        });
+
+        it('shows card payments with method and date received only', async () => {
+            const section = await renderWith(CARD_PAID);
+
+            expect(field(section, 'payment-method').textContent.trim()).toBe('Card');
+            expect(field(section, 'date-received')).not.toBeNull();
+            expect(field(section, 'proof-of-payment')).toBeNull();
+            expect(field(section, 'transaction-number')).toBeNull();
+            expect(field(section, 'amount-received')).toBeNull();
+        });
+
+        it('downloads a proof of payment file for the selected request', async () => {
+            getDocumentDownloadUrl.mockResolvedValue('https://example.com/presigned');
+            const section = await renderWith(BACS_PROCESSING);
+            const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+            try {
+                field(section, 'proof-of-payment').querySelector('a').dispatchEvent(new CustomEvent('click'));
+                await flushPromises();
+
+                expect(getDocumentDownloadUrl).toHaveBeenCalledWith({
+                    caseId: CASE_ID,
+                    paymentId: BACS_PROCESSING.id,
+                    documentId: 'file-1'
+                });
+                expect(clickSpy).toHaveBeenCalled();
+            } finally {
+                clickSpy.mockRestore();
+            }
+        });
+
+        it('shows an error toast when the download fails', async () => {
+            getDocumentDownloadUrl.mockRejectedValue({ body: { message: 'The document could not be found.' } });
+            const section = await renderWith(BACS_PROCESSING);
+            const element = document.body.querySelector('c-additional-payment-requests');
+            const toastHandler = jest.fn();
+            element.addEventListener('lightning__showtoast', toastHandler);
+
+            field(section, 'invoice-reference').querySelector('a').dispatchEvent(new CustomEvent('click'));
+            await flushPromises();
+
+            expect(getDocumentDownloadUrl).toHaveBeenCalledWith({
+                caseId: CASE_ID,
+                paymentId: BACS_PROCESSING.id,
+                documentId: 'inv-doc-1'
+            });
+            expect(toastHandler).toHaveBeenCalled();
+            expect(toastHandler.mock.calls[0][0].detail.message).toBe('The document could not be found.');
         });
     });
 });

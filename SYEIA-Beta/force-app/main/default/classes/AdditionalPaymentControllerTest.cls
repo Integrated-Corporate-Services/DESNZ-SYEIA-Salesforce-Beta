@@ -37,6 +37,18 @@ private class AdditionalPaymentControllerTest {
         }
     }
 
+    // Stands in for the AWS document download callout
+    private class StubDocumentUrlProvider implements AdditionalPaymentService.DocumentUrlProvider {
+        public String url = 'https://example.com/presigned';
+        public String lastApplicationId;
+        public String lastDocumentId;
+        public String getDownloadUrl(String applicationId, String documentId) {
+            lastApplicationId = applicationId;
+            lastDocumentId = documentId;
+            return url;
+        }
+    }
+
     private static final String OFFICER_USERNAME_PREFIX = 'additional.payment.officer@';
     // The Case Officer permission sets this feature relies on (a subset of PSG_Case_Officer_Standard_User),
     // assigned individually because a group can't be assigned while it is recalculating after a deploy
@@ -931,6 +943,111 @@ private class AdditionalPaymentControllerTest {
 
         Assert.areEqual(AdditionalPaymentService.STATUS_WITHDRAWN, getPayment(paymentId).Status__c);
         Assert.areEqual(1, sender.calls);
+    }
+
+    // SYEIA-2465: payment details received from AWS are shown on the request; PAID is shown as "Paid"
+    @IsTest
+    static void paymentDetailsAreReturnedForDisplay() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        update new Payment__c(
+            Id = paymentId,
+            Status__c = 'PAID',
+            Payment_Method__c = 'BACS',
+            Transaction_Number__c = 'trx-1234',
+            Invoice_Reference__c = 'INV02/NWL00004',
+            Invoice_Document_Id__c = 'inv-doc-1',
+            Proof_Of_Payment__c = '[{"title":"doc1.pdf","fileId":"file-1"}]',
+            Amount_Received__c = 1250.00,
+            Date_Received__c = Date.newInstance(2026, 9, 12)
+        );
+
+        System.runAs(officer()) {
+            AdditionalPaymentService.AdditionalPaymentRequest request = AdditionalPaymentController.getAdditionalPayments(
+                caseId
+            )[0];
+            Assert.areEqual('Paid', request.status, 'Additional payments show Paid; the PAID label is unchanged');
+            Assert.isTrue(request.hasPaymentResponse);
+            Assert.isTrue(request.isBacs);
+            Assert.isTrue(request.isPaid);
+            Assert.isFalse(request.canWithdraw, 'A paid request cannot be withdrawn');
+            Assert.areEqual('BACS', request.paymentMethod);
+            Assert.areEqual('trx-1234', request.transactionNumber);
+            Assert.areEqual('INV02/NWL00004', request.invoiceReference);
+            Assert.areEqual('inv-doc-1', request.invoiceDocumentId);
+            Assert.areEqual(1, request.proofOfPayment.size());
+            Assert.areEqual('doc1.pdf', request.proofOfPayment[0].title);
+            Assert.areEqual(1250.00, request.amountReceived);
+            Assert.areEqual(Date.newInstance(2026, 9, 12), request.dateReceived);
+        }
+        for (Schema.PicklistEntry entry : Payment__c.Status__c.getDescribe().getPicklistValues()) {
+            if (entry.getValue() == 'PAID') {
+                Assert.areEqual('PAID', entry.getLabel(), 'The shared PAID picklist label is unchanged');
+            }
+        }
+    }
+
+    @IsTest
+    static void documentDownloadOnlyForDocumentsStoredOnTheRequest() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        update new Payment__c(
+            Id = paymentId,
+            Invoice_Document_Id__c = 'inv-doc-1',
+            Proof_Of_Payment__c = '[{"title":"doc1.pdf","fileId":"file-1"}]'
+        );
+        StubDocumentUrlProvider provider = new StubDocumentUrlProvider();
+        AdditionalPaymentService.documentUrlProvider = provider;
+
+        System.runAs(officer()) {
+            Assert.areEqual(
+                provider.url,
+                AdditionalPaymentController.getDocumentDownloadUrl(caseId, paymentId, 'inv-doc-1')
+            );
+            Assert.areEqual('APP-ADDPAY-001', provider.lastApplicationId);
+            Assert.areEqual(
+                provider.url,
+                AdditionalPaymentController.getDocumentDownloadUrl(caseId, paymentId, 'file-1')
+            );
+            Assert.areEqual('file-1', provider.lastDocumentId);
+
+            for (String documentId : new List<String>{ 'someone-elses-file', '', null }) {
+                try {
+                    AdditionalPaymentController.getDocumentDownloadUrl(caseId, paymentId, documentId);
+                    Assert.fail('Only documents stored on the request can be downloaded');
+                } catch (AuraHandledException e) {
+                    Assert.areEqual(AdditionalPaymentService.DOCUMENT_NOT_FOUND_MESSAGE, e.getMessage());
+                }
+            }
+
+            provider.url = null;
+            try {
+                AdditionalPaymentController.getDocumentDownloadUrl(caseId, paymentId, 'file-1');
+                Assert.fail('A missing download URL must be reported');
+            } catch (AuraHandledException e) {
+                Assert.areEqual(AdditionalPaymentService.DOCUMENT_DOWNLOAD_FAILED_MESSAGE, e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void documentDownloadRequiresViewPermission() {
+        Id paymentId = raiseRequest(SUBMISSION_KEY);
+        Id caseId = getCase().Id;
+        update new Payment__c(Id = paymentId, Invoice_Document_Id__c = 'inv-doc-1');
+        StubDocumentUrlProvider provider = new StubDocumentUrlProvider();
+        AdditionalPaymentService.documentUrlProvider = provider;
+        User unauthorised = createLowAccessUser(new List<String>(), null);
+
+        System.runAs(unauthorised) {
+            try {
+                AdditionalPaymentController.getDocumentDownloadUrl(caseId, paymentId, 'inv-doc-1');
+                Assert.fail('Users without the view permission cannot download');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('permission'), e.getMessage());
+            }
+        }
+        Assert.isNull(provider.lastDocumentId, 'No callout without permission');
     }
 
     @IsTest

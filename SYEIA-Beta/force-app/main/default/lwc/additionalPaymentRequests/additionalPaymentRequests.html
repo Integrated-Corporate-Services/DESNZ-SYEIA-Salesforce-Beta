@@ -63,6 +63,57 @@
                                         </div>
                                     </div>
                                 </div>
+                                <template lwc:if={section.hasPaymentResponse}>
+                                    <div class="slds-form-element slds-form-element_readonly">
+                                        <span class="slds-form-element__label">Payment method</span>
+                                        <div class="slds-form-element__control">
+                                            <div class="slds-form-element__static" data-field="payment-method">
+                                                {section.paymentMethodDisplay}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <template lwc:if={section.isBacs}>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">Proof of payment</span>
+                                            <div class="slds-form-element__control">
+                                                <div class="slds-form-element__static" data-field="proof-of-payment">
+                                                    <template lwc:if={section.hasProofOfPayment}>
+                                                        <template for:each={section.proofOfPayment} for:item="document">
+                                                            <div key={document.fileId}>
+                                                                <a
+                                                                    href="#"
+                                                                    data-payment-id={section.id}
+                                                                    data-document-id={document.fileId}
+                                                                    onclick={downloadDocument}
+                                                                    >{document.title}</a
+                                                                >
+                                                            </div>
+                                                        </template>
+                                                    </template>
+                                                    <template lwc:else>-</template>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <template lwc:if={section.isPaid}>
+                                            <div class="slds-form-element slds-form-element_readonly">
+                                                <span class="slds-form-element__label">Amount received (£)</span>
+                                                <div class="slds-form-element__control">
+                                                    <div class="slds-form-element__static" data-field="amount-received">
+                                                        <template lwc:if={section.hasAmountReceived}>
+                                                            <lightning-formatted-number
+                                                                value={section.amountReceived}
+                                                                format-style="currency"
+                                                                currency-code="GBP"
+                                                                minimum-fraction-digits="2"
+                                                            ></lightning-formatted-number>
+                                                        </template>
+                                                        <template lwc:else>-</template>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </template>
+                                </template>
                             </div>
                             <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
                                 <div class="slds-form-element slds-form-element_readonly">
@@ -92,6 +143,54 @@
                                         </div>
                                     </div>
                                 </div>
+                                <template lwc:if={section.hasPaymentResponse}>
+                                    <div class="slds-form-element slds-form-element_readonly">
+                                        <span class="slds-form-element__label">Invoice reference</span>
+                                        <div class="slds-form-element__control">
+                                            <div class="slds-form-element__static" data-field="invoice-reference">
+                                                <template lwc:if={section.hasInvoiceLink}>
+                                                    <a
+                                                        href="#"
+                                                        data-payment-id={section.id}
+                                                        data-document-id={section.invoiceDocumentId}
+                                                        onclick={downloadDocument}
+                                                        >{section.invoiceReference}</a
+                                                    >
+                                                </template>
+                                                <template lwc:else>{section.invoiceReferenceDisplay}</template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <template lwc:if={section.isBacs}>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">Transaction number</span>
+                                            <div class="slds-form-element__control">
+                                                <div class="slds-form-element__static" data-field="transaction-number">
+                                                    {section.transactionNumberDisplay}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={section.isPaid}>
+                                        <div class="slds-form-element slds-form-element_readonly">
+                                            <span class="slds-form-element__label">Date received</span>
+                                            <div class="slds-form-element__control">
+                                                <div class="slds-form-element__static" data-field="date-received">
+                                                    <template lwc:if={section.dateReceived}>
+                                                        <lightning-formatted-date-time
+                                                            value={section.dateReceived}
+                                                            day="numeric"
+                                                            month="short"
+                                                            year="numeric"
+                                                            time-zone="UTC"
+                                                        ></lightning-formatted-date-time>
+                                                    </template>
+                                                    <template lwc:else>-</template>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </template>
                                 <template lwc:if={section.isWithdrawn}>
                                     <div class="slds-form-element slds-form-element_readonly">
                                         <span class="slds-form-element__label">Reason for withdrawing</span>

@@ -40,6 +40,17 @@ public with sharing class AdditionalPaymentController {
         }
     }
 
+    @AuraEnabled
+    public static String getDocumentDownloadUrl(Id caseId, Id paymentId, String documentId) {
+        try {
+            return AdditionalPaymentService.getDocumentDownloadUrl(caseId, paymentId, documentId);
+        } catch (AdditionalPaymentService.ServiceException e) {
+            throw toAuraException(e.getMessage());
+        } catch (Exception e) {
+            throw unexpected(e, 'AdditionalPaymentController.getDocumentDownloadUrl');
+        }
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<AdditionalPaymentService.AdditionalPaymentRequest> getAdditionalPayments(Id caseId) {
         try {
