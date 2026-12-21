@@ -760,12 +760,6 @@ TEXT(YEAR({!Selected_Date_of_Letter}))</expression>
                 </value>
             </inputParameters>
             <inputParameters>
-                <name>required</name>
-                <value>
-                    <booleanValue>true</booleanValue>
-                </value>
-            </inputParameters>
-            <inputParameters>
                 <name>value</name>
                 <value>
                     <elementReference>var_Applicant_Contact_Email</elementReference>
@@ -850,7 +844,7 @@ TEXT(YEAR({!Selected_Date_of_Letter}))</expression>
             <targetReference>Does_User_Have_Bypass_Approval_CP</targetReference>
         </connector>
     </start>
-    <status>Active</status>
+    <status>Draft</status>
     <variables>
         <name>recordId</name>
         <dataType>String</dataType>

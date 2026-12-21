@@ -844,12 +844,6 @@ TEXT(YEAR({!Selected_Date_of_Letter}))</expression>
                     <elementReference>var_Applicant_Contact_Email</elementReference>
                 </value>
             </inputParameters>
-            <inputParameters>
-                <name>required</name>
-                <value>
-                    <booleanValue>true</booleanValue>
-                </value>
-            </inputParameters>
             <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
             <isRequired>true</isRequired>
             <storeOutputAutomatically>true</storeOutputAutomatically>
