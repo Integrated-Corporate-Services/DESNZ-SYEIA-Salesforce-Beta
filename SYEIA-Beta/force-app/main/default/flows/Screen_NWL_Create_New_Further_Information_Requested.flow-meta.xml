@@ -80,7 +80,7 @@
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <stringValue>s37consents@energysecurity.gov.uk</stringValue>
+                <stringValue>narasimha.datla@ics.gov.uk</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
@@ -296,6 +296,72 @@
         </connector>
     </assignments>
     <assignments>
+        <description>show the existing values if anything found</description>
+        <name>Assign_FIR_values</name>
+        <label>Assign FIR values</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>varApplicatComments</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Comment_From_Applicant__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varDateInformationwasRequested</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Date_Information_was_Requested__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varDateInformationwasReceived</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Date_Information_was_Received__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varDateFurtherInfoRequestResolved</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Date_Further_Info_Request_Resolved__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varFurtherInformationExchangeLetterDate</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Further_Information_Exchange_Letter_Date__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varFIRtoApplicantorLandownernew</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.FIR_to_Applicant_or_Landowner__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varAdditionalInformationRequired</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Additional_Information_Required__c</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varFurtherInformationRequestedDeadline</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_FIR_Records.Further_Information_Requested_Deadline__c</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Further_Information_Request</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Assign_Is_New_FIR_Record</name>
         <label>Assign Is New FIR Record</label>
         <locationX>0</locationX>
@@ -496,6 +562,31 @@
                 <targetReference>Send_Physical_Letter</targetReference>
             </connector>
             <label>Landowner Letter</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>FIR_Records</name>
+        <label>FIR Records</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Further_Information_Request</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
+        <rules>
+            <name>FIR_Record_Found</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_FIR_Records</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_FIR_values</targetReference>
+            </connector>
+            <label>FIR Record Found</label>
         </rules>
     </decisions>
     <description>FIR Feedback Policy
@@ -713,6 +804,29 @@
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
     <recordLookups>
+        <name>Get_FIR_Records</name>
+        <label>Get FIR Records</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>FIR_Records</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Case__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>varCaseRecordId</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Further_Information_Requested__c</object>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
         <name>Get_Landowner_Record</name>
         <label>Get Landowner Record</label>
         <locationX>0</locationX>
@@ -848,6 +962,9 @@
                     <name>FIR_to_Applicant_or_Landowner</name>
                     <choiceReferences>varFIRToApplicantOrLandowner</choiceReferences>
                     <dataType>String</dataType>
+                    <defaultValue>
+                        <elementReference>varFIRtoApplicantorLandownernew</elementReference>
+                    </defaultValue>
                     <fieldText>FIR to Applicant or Landowner</fieldText>
                     <fieldType>DropdownBox</fieldType>
                     <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
@@ -863,6 +980,9 @@
                 </fields>
                 <fields>
                     <name>InformationRequiredFromApplicant</name>
+                    <defaultValue>
+                        <stringValue>{!varAdditionalInformationRequired}</stringValue>
+                    </defaultValue>
                     <fieldText>Additional Information Required</fieldText>
                     <fieldType>LargeTextArea</fieldType>
                     <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
@@ -879,6 +999,9 @@
                 <fields>
                     <name>Further_Information_Requested_Deadline</name>
                     <dataType>Date</dataType>
+                    <defaultValue>
+                        <elementReference>varFurtherInformationRequestedDeadline</elementReference>
+                    </defaultValue>
                     <fieldText>Further Information Requested Deadline</fieldText>
                     <fieldType>InputField</fieldType>
                     <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
@@ -902,6 +1025,103 @@
             </fields>
             <isRequired>false</isRequired>
             <regionContainerType>SectionWithHeader</regionContainerType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <fields>
+            <name>Date_information_was_requested</name>
+            <dataType>Date</dataType>
+            <defaultValue>
+                <elementReference>varDateInformationwasRequested</elementReference>
+            </defaultValue>
+            <fieldText>Date information was requested</fieldText>
+            <fieldType>InputField</fieldType>
+            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
+            <isRequired>false</isRequired>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <fields>
+            <name>Date_information_was_received</name>
+            <dataType>Date</dataType>
+            <defaultValue>
+                <elementReference>varDateInformationwasReceived</elementReference>
+            </defaultValue>
+            <fieldText>Date information was received</fieldText>
+            <fieldType>InputField</fieldType>
+            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
+            <isRequired>false</isRequired>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <fields>
+            <name>Date_Further_Information_Requested_was_resolved</name>
+            <dataType>Date</dataType>
+            <defaultValue>
+                <elementReference>varDateFurtherInfoRequestResolved</elementReference>
+            </defaultValue>
+            <fieldText>Date Further Information Requested was resolved</fieldText>
+            <fieldType>InputField</fieldType>
+            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
+            <isRequired>false</isRequired>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <fields>
+            <name>Comment_from_Applicant</name>
+            <defaultValue>
+                <stringValue>{!varApplicatComments}</stringValue>
+            </defaultValue>
+            <fieldText>Comment from Applicant</fieldText>
+            <fieldType>LargeTextArea</fieldType>
+            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
+            <isReadOnly>
+                <booleanValue>true</booleanValue>
+            </isReadOnly>
+            <isRequired>false</isRequired>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <fields>
+            <name>Further_information_exchange_letter_date</name>
+            <dataType>Date</dataType>
+            <defaultValue>
+                <elementReference>varFurtherInformationExchangeLetterDate</elementReference>
+            </defaultValue>
+            <fieldText>Further information exchange letter date</fieldText>
+            <fieldType>InputField</fieldType>
+            <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
+            <isRequired>false</isRequired>
             <styleProperties>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
@@ -1194,10 +1414,10 @@
         <locationX>0</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Further_Information_Request</targetReference>
+            <targetReference>Get_FIR_Records</targetReference>
         </connector>
     </start>
-    <status>Active</status>
+    <status>Obsolete</status>
     <textTemplates>
         <name>tt_FIR_Email_Template</name>
         <isViewedAsPlainText>false</isViewedAsPlainText>
@@ -1243,6 +1463,13 @@
         <isOutput>false</isOutput>
     </variables>
     <variables>
+        <name>varAdditionalInformationRequired</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
         <name>varApplicantEmail</name>
         <dataType>String</dataType>
         <isCollection>false</isCollection>
@@ -1253,6 +1480,13 @@
         <name>varApplicantEmailCollection</name>
         <dataType>String</dataType>
         <isCollection>true</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varApplicatComments</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
     </variables>
@@ -1280,6 +1514,27 @@
         <scale>0</scale>
     </variables>
     <variables>
+        <name>varDateFurtherInfoRequestResolved</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varDateInformationwasReceived</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varDateInformationwasRequested</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
         <name>varFIR_Body</name>
         <dataType>String</dataType>
         <isCollection>false</isCollection>
@@ -1297,6 +1552,27 @@
     <variables>
         <name>varFIR_Subject</name>
         <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varFIRtoApplicantorLandownernew</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varFurtherInformationExchangeLetterDate</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varFurtherInformationRequestedDeadline</name>
+        <dataType>Date</dataType>
         <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
