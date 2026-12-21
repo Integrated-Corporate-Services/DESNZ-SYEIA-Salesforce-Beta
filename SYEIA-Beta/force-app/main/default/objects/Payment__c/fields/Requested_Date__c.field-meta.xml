@@ -4,6 +4,7 @@
     <description>Date the additional payment request was successfully sent from Salesforce by the Case Officer.</description>
     <label>Requested Date</label>
     <required>false</required>
+    <trackHistory>true</trackHistory>
     <trackTrending>false</trackTrending>
     <type>Date</type>
 </CustomField>
