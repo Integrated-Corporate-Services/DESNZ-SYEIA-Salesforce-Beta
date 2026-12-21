@@ -12,12 +12,26 @@
  *   Additional payment requested / Processing additional payment -> PAID (BACS confirmed, or card paid)
  * A PAID request is never changed again. A response for a withdrawn request leaves it unchanged; a payment that was
  * actually received is flagged on the inbound request (Partial Success) for investigation.
+ * Each of the status changes above sends one bell notification to the assigned Case Officer (SYEIA-2466).
  */
 public without sharing class AdditionalPaymentResponseHandler {
     public static final String EVENT_TYPE = 'ADDITIONAL_PAYMENT_RESPONSE';
     public static final String INVESTIGATE_PREFIX = 'INVESTIGATE: ';
     private static final String SCENARIO = 'AdditionalPaymentResponseHandler.handle';
     private static final String UK_TIME_ZONE = 'Europe/London';
+    public static final String NOTIFICATION_TYPE = 'Additional_Payment_Update_Notification';
+    public static final String NOTIFICATION_TITLE_PREFIX = 'Payment information updated: ';
+    public static final String NOTIFICATION_BODY = 'The payment information has been updated. Please check the Case for full details.';
+
+    public class SentNotification {
+        public Id recipientId;
+        public Id targetId;
+        public String title;
+        public String body;
+    }
+
+    @TestVisible
+    private static List<SentNotification> sentNotifications = new List<SentNotification>();
 
     private static final Map<String, String> STATUS_BY_PAYMENT_STATUS = new Map<String, String>{
         'processing additional payment' => AdditionalPaymentService.STATUS_PROCESSING,
@@ -171,6 +185,56 @@ public without sharing class AdditionalPaymentResponseHandler {
         }
         update changes;
         Logger.info('Additional payment request updated to ' + newStatus + ' (' + method + '). ' + reference);
+
+        // SYEIA-2466: only a real status change notifies, so repeat or late events never notify twice
+        if (payment.Status__c != newStatus) {
+            notifyCaseOfficer(payment.Case__c, reference);
+        }
+    }
+
+    /**
+     * Bell notification to the Case Officer the Case is assigned to (Case__c.OwnerId, as used by the case
+     * assignment notifications). No one is notified while the Case is owned by a queue or by an inactive user.
+     * A failure to notify is logged and never undoes the payment update. No email is sent.
+     */
+    private static void notifyCaseOfficer(Id caseId, String reference) {
+        try {
+            Case__c caseRecord = [SELECT Name, OwnerId FROM Case__c WHERE Id = :caseId];
+            if (caseRecord.OwnerId == null || caseRecord.OwnerId.getSObjectType() != User.SObjectType) {
+                Logger.info('No payment notification sent: the Case is not assigned to a Case Officer. ' + reference);
+                return;
+            }
+            List<User> owners = [SELECT Id FROM User WHERE Id = :caseRecord.OwnerId AND IsActive = TRUE];
+            List<CustomNotificationType> types = [
+                SELECT Id
+                FROM CustomNotificationType
+                WHERE DeveloperName = :NOTIFICATION_TYPE
+                LIMIT 1
+            ];
+            if (owners.isEmpty() || types.isEmpty()) {
+                Logger.warn(
+                    'No payment notification sent: ' +
+                        (owners.isEmpty() ? 'the Case owner is inactive. ' : 'notification type missing. ') +
+                        reference
+                );
+                return;
+            }
+            Messaging.CustomNotification notification = new Messaging.CustomNotification();
+            notification.setNotificationTypeId(types[0].Id);
+            notification.setTitle(NOTIFICATION_TITLE_PREFIX + caseRecord.Name);
+            notification.setBody(NOTIFICATION_BODY);
+            notification.setTargetId(caseId);
+            notification.send(new Set<String>{ caseRecord.OwnerId });
+
+            SentNotification sent = new SentNotification();
+            sent.recipientId = caseRecord.OwnerId;
+            sent.targetId = caseId;
+            sent.title = NOTIFICATION_TITLE_PREFIX + caseRecord.Name;
+            sent.body = NOTIFICATION_BODY;
+            sentNotifications.add(sent);
+        } catch (Exception e) {
+            Logger.error('Payment notification failed: ' + e.getTypeName() + ': ' + e.getMessage() + '. ' + reference);
+        }
     }
 
     @TestVisible

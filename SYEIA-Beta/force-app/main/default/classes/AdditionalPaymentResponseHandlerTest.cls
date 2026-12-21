@@ -277,7 +277,7 @@ private class AdditionalPaymentResponseHandlerTest {
     @IsTest
     static void integrationUserWithoutRecordEditAccessCanApplyResponse() {
         User owner = createUser('apown');
-        grantPaymentRead(owner.Id);
+        grantRead(owner.Id, new List<String>{ 'Payment__c' });
         User integration = createUser('apint');
         Payment__c request = getRequest(REQUEST_KEY);
         request.OwnerId = owner.Id;
@@ -342,8 +342,8 @@ private class AdditionalPaymentResponseHandlerTest {
         return user;
     }
 
-    // Read on Payment__c only, so the user can own a request (as a Case Officer does)
-    private static void grantPaymentRead(Id userId) {
+    // Read on the given objects only, so the user can own records (as a Case Officer does)
+    private static void grantRead(Id userId, List<String> objectNames) {
         System.runAs(new User(Id = UserInfo.getUserId())) {
             String unique = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
             PermissionSet holder = new PermissionSet(
@@ -351,17 +351,140 @@ private class AdditionalPaymentResponseHandlerTest {
                 Label = 'Test Payment Read ' + unique
             );
             insert holder;
-            insert new ObjectPermissions(
-                ParentId = holder.Id,
-                SobjectType = 'Payment__c',
-                PermissionsRead = true,
-                PermissionsCreate = false,
-                PermissionsEdit = false,
-                PermissionsDelete = false,
-                PermissionsViewAllRecords = false,
-                PermissionsModifyAllRecords = false
-            );
+            List<ObjectPermissions> permissions = new List<ObjectPermissions>();
+            for (String objectName : objectNames) {
+                permissions.add(
+                    new ObjectPermissions(
+                        ParentId = holder.Id,
+                        SobjectType = objectName,
+                        PermissionsRead = true,
+                        PermissionsCreate = false,
+                        PermissionsEdit = false,
+                        PermissionsDelete = false,
+                        PermissionsViewAllRecords = false,
+                        PermissionsModifyAllRecords = false
+                    )
+                );
+            }
+            insert permissions;
             insert new PermissionSetAssignment(AssigneeId = userId, PermissionSetId = holder.Id);
         }
+    }
+
+    // Assigns the Case to a new active user, as when a Case Officer takes the Case from the queue
+    private static User assignCaseOfficer(String alias) {
+        User officer = createUser(alias);
+        grantRead(officer.Id, new List<String>{ 'Case__c' });
+        CaseTriggerHelper.disableProcessing();
+        update new Case__c(Id = getCase().Id, OwnerId = officer.Id);
+        CaseTriggerHelper.enableProcessing();
+        return officer;
+    }
+
+    // Runs the handler again in the same test (receive() uses the single startTest/stopTest)
+    private static InboundForm_Processor.ProcessingResult receiveAgain(String payload) {
+        InboundForm_Processor.ProcessingResult result = new InboundForm_Processor.ProcessingResult(null);
+        AdditionalPaymentResponseHandler.handle(new InboundForm_JSONParser(payload), result);
+        return result;
+    }
+
+    private static void assertNotified(User officer, Integer expectedCount) {
+        List<AdditionalPaymentResponseHandler.SentNotification> sent = AdditionalPaymentResponseHandler.sentNotifications;
+        Assert.areEqual(expectedCount, sent.size(), 'Notifications sent');
+        for (AdditionalPaymentResponseHandler.SentNotification notification : sent) {
+            Assert.areEqual(officer.Id, notification.recipientId, 'Only the assigned Case Officer is notified');
+            Assert.areEqual(getCase().Id, notification.targetId, 'The notification opens the Case');
+            Assert.areEqual('Payment information updated: S3700045', notification.title);
+            Assert.areEqual(
+                'The payment information has been updated. Please check the Case for full details.',
+                notification.body
+            );
+        }
+    }
+
+    // SYEIA-2466 AC2: bank transfer chosen, then confirmed - one notification per status change
+    @IsTest
+    static void bacsStatusChangesNotifyAssignedCaseOfficer() {
+        User officer = assignCaseOfficer('apco1');
+        String caseStatusBefore = getCase().Status__c;
+
+        assertProcessed(receive(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Processing additional payment')));
+        assertNotified(officer, 1);
+
+        assertProcessed(receiveAgain(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Paid')));
+        assertNotified(officer, 2);
+        Assert.areEqual(AdditionalPaymentService.STATUS_PAID, getRequest(REQUEST_KEY).Status__c);
+        Assert.areEqual(caseStatusBefore, getCase().Status__c, 'Case status must not change');
+    }
+
+    // SYEIA-2466 AC2: BACS confirmed without a Processing event first - one notification
+    @IsTest
+    static void bacsPaidDirectlyFromRequestedNotifiesOnce() {
+        User officer = assignCaseOfficer('apco5');
+        Assert.areEqual(AdditionalPaymentService.STATUS_REQUESTED, getRequest(REQUEST_KEY).Status__c);
+
+        assertProcessed(receive(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Paid')));
+
+        Payment__c request = getRequest(REQUEST_KEY);
+        Assert.areEqual(AdditionalPaymentService.STATUS_PAID, request.Status__c, 'Requested -> Paid for BACS');
+        Assert.areEqual('BACS', request.Payment_Method__c);
+        assertNotified(officer, 1);
+    }
+
+    // SYEIA-2466 AC1: card payment goes straight to Paid - one notification
+    @IsTest
+    static void cardPaymentNotifiesAssignedCaseOfficer() {
+        User officer = assignCaseOfficer('apco2');
+
+        assertProcessed(receive(cardPayload(REQUEST_KEY, 'Paid')));
+
+        assertNotified(officer, 1);
+    }
+
+    // Repeated, late and withdrawn-request events change no status, so they never notify again
+    @IsTest
+    static void eventsWithoutStatusChangeDoNotNotify() {
+        User officer = assignCaseOfficer('apco3');
+
+        assertProcessed(receive(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Processing additional payment')));
+        assertProcessed(receiveAgain(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Processing additional payment')));
+        assertNotified(officer, 1);
+
+        setStatus(REQUEST_KEY, AdditionalPaymentService.STATUS_PAID);
+        assertProcessed(receiveAgain(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Paid')));
+        assertNotified(officer, 1);
+
+        setStatus(OTHER_KEY, AdditionalPaymentService.STATUS_WITHDRAWN);
+        receiveAgain(cardPayload(OTHER_KEY, 'Paid'));
+        errorsOf(receiveAgain(bacsPayload('99999999-0000-4000-8000-000000000000', APPLICATION_ID, 'Paid')));
+        assertNotified(officer, 1);
+    }
+
+    @IsTest
+    static void queueOwnedOrInactiveOwnerIsNotNotified() {
+        Group newCasesQueue = [SELECT Id FROM Group WHERE Type = 'Queue' AND DeveloperName = 'New_Cases' LIMIT 1];
+        CaseTriggerHelper.disableProcessing();
+        update new Case__c(Id = getCase().Id, OwnerId = newCasesQueue.Id);
+        CaseTriggerHelper.enableProcessing();
+        Assert.areEqual(newCasesQueue.Id, getCaseOwner(), 'Case is unassigned (queue owned)');
+        assertProcessed(receive(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Processing additional payment')));
+        Assert.areEqual(0, AdditionalPaymentResponseHandler.sentNotifications.size(), 'No assigned Case Officer');
+        Assert.areEqual(AdditionalPaymentService.STATUS_PROCESSING, getRequest(REQUEST_KEY).Status__c);
+
+        User officer = assignCaseOfficer('apco4');
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            update new User(Id = officer.Id, IsActive = false);
+        }
+        assertProcessed(receiveAgain(bacsPayload(REQUEST_KEY, APPLICATION_ID, 'Paid')));
+        Assert.areEqual(0, AdditionalPaymentResponseHandler.sentNotifications.size(), 'Inactive owner');
+        Assert.areEqual(
+            AdditionalPaymentService.STATUS_PAID,
+            getRequest(REQUEST_KEY).Status__c,
+            'Update still applied'
+        );
+    }
+
+    private static Id getCaseOwner() {
+        return [SELECT OwnerId FROM Case__c WHERE Id = :getCase().Id].OwnerId;
     }
 }
