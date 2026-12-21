@@ -2411,7 +2411,11 @@ static void testAdditionalPaymentResponse_RoutedAndUnmatchedMarkedFailed() {
     Map<Id, Inbound_Request__c> after = new Map<Id, Inbound_Request__c>(
         [SELECT Status__c, Error_Log_Text__c FROM Inbound_Request__c WHERE Id IN :requests]
     );
-    Assert.areEqual('Processed', after.get(requests[0].Id).Status__c, after.get(requests[0].Id).Error_Log_Text__c);
+    Assert.areEqual(
+        'Processed',
+        after.get(requests[0].Id).Status__c,
+        'Matched response should be Processed: ' + after.get(requests[0].Id).Error_Log_Text__c
+    );
     Assert.areEqual('Failed', after.get(requests[1].Id).Status__c, 'Unmatched responses are marked Failed');
     Assert.isTrue(after.get(requests[1].Id).Error_Log_Text__c.contains('No additional payment request found'));
 
