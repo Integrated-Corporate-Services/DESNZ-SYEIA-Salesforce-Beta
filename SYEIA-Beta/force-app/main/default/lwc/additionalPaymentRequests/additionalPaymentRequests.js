@@ -4,8 +4,11 @@ import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService
 import ADDITIONAL_PAYMENT_CHANNEL from '@salesforce/messageChannel/Additional_Payment_Request__c';
 import getAdditionalPayments from '@salesforce/apex/AdditionalPaymentController.getAdditionalPayments';
 import withdrawRequest from '@salesforce/apex/AdditionalPaymentController.withdrawRequest';
+import getDocumentDownloadUrl from '@salesforce/apex/AdditionalPaymentController.getDocumentDownloadUrl';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 
 export const REASON_REQUIRED_MESSAGE = 'Enter a reason for withdrawing this request';
+export const EMPTY_VALUE = '-';
 
 function reduceError(error) {
     if (Array.isArray(error?.body)) {
@@ -69,13 +72,21 @@ export default class AdditionalPaymentRequests extends LightningElement {
     get sections() {
         return this.requests.map((request) => {
             const isOpen = !this.collapsedIds.has(request.id);
+            const proofOfPayment = request.proofOfPayment || [];
             return {
                 ...request,
                 title: `Additional payment request #${request.requestNumber}`,
                 isOpen,
                 sectionClass: isOpen ? 'slds-section slds-is-open' : 'slds-section',
                 iconName: isOpen ? 'utility:chevrondown' : 'utility:chevronright',
-                contentId: `additional-payment-${request.id}`
+                contentId: `additional-payment-${request.id}`,
+                proofOfPayment,
+                hasProofOfPayment: proofOfPayment.length > 0,
+                hasAmountReceived: request.amountReceived !== undefined && request.amountReceived !== null,
+                hasInvoiceLink: !!request.invoiceReference && !!request.invoiceDocumentId,
+                paymentMethodDisplay: request.paymentMethod || EMPTY_VALUE,
+                transactionNumberDisplay: request.transactionNumber || EMPTY_VALUE,
+                invoiceReferenceDisplay: request.invoiceReference || EMPTY_VALUE
             };
         });
     }
@@ -89,6 +100,28 @@ export default class AdditionalPaymentRequests extends LightningElement {
             collapsed.add(id);
         }
         this.collapsedIds = collapsed;
+    }
+
+    // Invoice and proof of payment files are held in AWS; fetch a short-lived download URL on click
+    async downloadDocument(event) {
+        event.preventDefault();
+        const { paymentId, documentId } = event.currentTarget.dataset;
+        try {
+            const url = await getDocumentDownloadUrl({ caseId: this.recordId, paymentId, documentId });
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.click();
+        } catch (error) {
+            this.dispatchEvent(
+                new ShowToastEvent({
+                    title: 'Download failed',
+                    message: reduceError(error),
+                    variant: 'error'
+                })
+            );
+        }
     }
 
     openWithdraw(event) {

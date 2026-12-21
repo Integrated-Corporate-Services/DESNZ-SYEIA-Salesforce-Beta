@@ -1051,6 +1051,10 @@ public with sharing class InboundForm_Processor {
                 handlePaymentEvent(parser, result);
                 return result;
             }
+            if (eventType == AdditionalPaymentResponseHandler.EVENT_TYPE) {
+                AdditionalPaymentResponseHandler.handle(parser, result);
+                return result;
+            }
              if(eventType == FIR_RESPONSE_SUBMITTED)
             {
                 System.debug('Raghu-test' + eventType);

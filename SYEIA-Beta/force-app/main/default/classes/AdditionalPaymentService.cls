@@ -11,6 +11,14 @@ public with sharing class AdditionalPaymentService {
     public static final String WITHDRAW_NOT_AUTHORISED_MESSAGE = 'You do not have permission to withdraw additional payment requests.';
     public static final String CANNOT_WITHDRAW_MESSAGE = 'This additional payment request can no longer be withdrawn because its payment status has changed.';
     public static final String WITHDRAW_NO_ACCESS_MESSAGE = 'You do not have access to withdraw this additional payment request.';
+    public static final String STATUS_PROCESSING = 'Processing additional payment';
+    public static final String STATUS_PAID = 'PAID';
+    public static final String PAYMENT_METHOD_BACS = 'BACS';
+    public static final String PAYMENT_METHOD_CARD = 'Card';
+    // The PAID picklist label stays as it is (shared with the application fee); additional payments show "Paid"
+    public static final Map<String, String> STATUS_DISPLAY_OVERRIDES = new Map<String, String>{ STATUS_PAID => 'Paid' };
+    public static final String DOCUMENT_NOT_FOUND_MESSAGE = 'The document could not be found.';
+    public static final String DOCUMENT_DOWNLOAD_FAILED_MESSAGE = 'The document could not be downloaded. Try again later.';
     public static final Integer DESCRIPTION_MAX_LENGTH = 255;
     public static final Integer SUBMISSION_KEY_MAX_LENGTH = 64;
     public static final Set<String> BLOCKED_CASE_STATUSES = new Set<String>{ 'Withdrawn', 'Archived', 'Invalid' };
@@ -62,7 +70,49 @@ public with sharing class AdditionalPaymentService {
         // True only while the status is still requested and the user holds the request permission
         @AuraEnabled
         public Boolean canWithdraw;
+        // Payment details from the AWS ADDITIONAL_PAYMENT_RESPONSE (SYEIA-2465)
+        @AuraEnabled
+        public Boolean hasPaymentResponse;
+        @AuraEnabled
+        public Boolean isBacs;
+        @AuraEnabled
+        public Boolean isPaid;
+        @AuraEnabled
+        public String paymentMethod;
+        @AuraEnabled
+        public String transactionNumber;
+        @AuraEnabled
+        public String invoiceReference;
+        @AuraEnabled
+        public String invoiceDocumentId;
+        @AuraEnabled
+        public List<ProofOfPaymentDocument> proofOfPayment;
+        @AuraEnabled
+        public Decimal amountReceived;
+        @AuraEnabled
+        public Date dateReceived;
     }
+
+    public class ProofOfPaymentDocument {
+        @AuraEnabled
+        public String title;
+        @AuraEnabled
+        public String fileId;
+    }
+
+    public interface DocumentUrlProvider {
+        String getDownloadUrl(String applicationId, String documentId);
+    }
+
+    // Reuses the existing AWS document download (as used for invoices)
+    private class FileControllerDocumentUrlProvider implements DocumentUrlProvider {
+        public String getDownloadUrl(String applicationId, String documentId) {
+            return FileController.getDocumentDownloadUrl(applicationId, documentId);
+        }
+    }
+
+    @TestVisible
+    private static DocumentUrlProvider documentUrlProvider = new FileControllerDocumentUrlProvider();
 
     // Case Officers and Decision Managers (PS_Additional_Payment_Request) hold this permission
     public static Boolean hasPermission() {
@@ -214,7 +264,14 @@ public with sharing class AdditionalPaymentService {
                 Description__c,
                 Requested_Date__c,
                 Status__c,
-                Withdrawal_Reason__c
+                Withdrawal_Reason__c,
+                Payment_Method__c,
+                Transaction_Number__c,
+                Invoice_Reference__c,
+                Invoice_Document_Id__c,
+                Proof_Of_Payment__c,
+                Amount_Received__c,
+                Date_Received__c
             FROM Payment__c
             WHERE Case__c = :caseId AND Payment_Type__c = :PAYMENT_TYPE_ADDITIONAL
             WITH USER_MODE
@@ -228,15 +285,93 @@ public with sharing class AdditionalPaymentService {
             request.amount = payment.Total_Amount__c;
             request.description = payment.Description__c;
             request.requestedDate = payment.Requested_Date__c;
-            request.status = statusLabels.containsKey(payment.Status__c)
-                ? statusLabels.get(payment.Status__c)
-                : payment.Status__c;
+            if (STATUS_DISPLAY_OVERRIDES.containsKey(payment.Status__c)) {
+                request.status = STATUS_DISPLAY_OVERRIDES.get(payment.Status__c);
+            } else {
+                request.status = statusLabels.containsKey(payment.Status__c)
+                    ? statusLabels.get(payment.Status__c)
+                    : payment.Status__c;
+            }
             request.isWithdrawn = payment.Status__c == STATUS_WITHDRAWN;
             request.withdrawalReason = request.isWithdrawn ? payment.Withdrawal_Reason__c : null;
             request.canWithdraw = canRequest && payment.Status__c == STATUS_REQUESTED;
+            request.hasPaymentResponse = String.isNotBlank(payment.Payment_Method__c);
+            request.isBacs = payment.Payment_Method__c == PAYMENT_METHOD_BACS;
+            request.isPaid = payment.Status__c == STATUS_PAID;
+            request.paymentMethod = payment.Payment_Method__c;
+            request.transactionNumber = payment.Transaction_Number__c;
+            request.invoiceReference = payment.Invoice_Reference__c;
+            request.invoiceDocumentId = payment.Invoice_Document_Id__c;
+            request.proofOfPayment = parseProofOfPayment(payment.Proof_Of_Payment__c);
+            request.amountReceived = payment.Amount_Received__c;
+            request.dateReceived = payment.Date_Received__c;
             requests.add(request);
         }
         return requests;
+    }
+
+    /**
+     * Returns a download URL for a document stored on one additional payment request (its invoice or a proof of
+     * payment file). Only document ids saved on that request can be downloaded, and the request is read in user
+     * mode, so users can only download documents for requests they can see.
+     */
+    public static String getDocumentDownloadUrl(Id caseId, Id paymentId, String documentId) {
+        if (!hasViewPermission()) {
+            throw new ServiceException('You do not have permission to view additional payments.');
+        }
+        if (caseId == null || paymentId == null || String.isBlank(documentId)) {
+            throw new ServiceException(DOCUMENT_NOT_FOUND_MESSAGE);
+        }
+        List<Payment__c> payments;
+        try {
+            payments = [
+                SELECT Invoice_Document_Id__c, Proof_Of_Payment__c, Case__r.AWS_Application_Id__c
+                FROM Payment__c
+                WHERE Id = :paymentId AND Case__c = :caseId AND Payment_Type__c = :PAYMENT_TYPE_ADDITIONAL
+                WITH USER_MODE
+                LIMIT 1
+            ];
+        } catch (QueryException e) {
+            throw new ServiceException(DOCUMENT_NOT_FOUND_MESSAGE);
+        }
+        if (payments.isEmpty()) {
+            throw new ServiceException(DOCUMENT_NOT_FOUND_MESSAGE);
+        }
+        Payment__c payment = payments[0];
+        Set<String> allowedIds = new Set<String>();
+        if (String.isNotBlank(payment.Invoice_Document_Id__c)) {
+            allowedIds.add(payment.Invoice_Document_Id__c);
+        }
+        for (ProofOfPaymentDocument document : parseProofOfPayment(payment.Proof_Of_Payment__c)) {
+            allowedIds.add(document.fileId);
+        }
+        String applicationId = payment.Case__r?.AWS_Application_Id__c;
+        if (!allowedIds.contains(documentId) || String.isBlank(applicationId)) {
+            throw new ServiceException(DOCUMENT_NOT_FOUND_MESSAGE);
+        }
+        String url = documentUrlProvider.getDownloadUrl(applicationId, documentId);
+        if (String.isBlank(url)) {
+            throw new ServiceException(DOCUMENT_DOWNLOAD_FAILED_MESSAGE);
+        }
+        return url;
+    }
+
+    public static List<ProofOfPaymentDocument> parseProofOfPayment(String stored) {
+        List<ProofOfPaymentDocument> documents = new List<ProofOfPaymentDocument>();
+        if (String.isBlank(stored)) {
+            return documents;
+        }
+        for (
+            ProofOfPaymentDocument document : (List<ProofOfPaymentDocument>) JSON.deserialize(
+                stored,
+                List<ProofOfPaymentDocument>.class
+            )
+        ) {
+            if (String.isNotBlank(document.fileId)) {
+                documents.add(document);
+            }
+        }
+        return documents;
     }
 
     /**

@@ -2365,4 +2365,67 @@ static void testProcessRequests_BulkNWLAddressLinking() {
     }
 }
 
+// trigger; unmatched requests are marked Failed and the application fee payment is never touched
+@IsTest
+static void testAdditionalPaymentResponse_RoutedAndUnmatchedMarkedFailed() {
+    CaseTriggerHelper.disableProcessing();
+    Payment__c applicationFee = new Payment__c(Status__c = 'success', Total_Amount__c = 100);
+    insert applicationFee;
+    Case__c testCase = new Case__c(
+        Name = 'S3700045',
+        Case_Type__c = 'Section 37',
+        Status__c = 'In-Progress',
+        AWS_Application_Id__c = 'APP-ADDPAY-RESPONSE',
+        Payment__c = applicationFee.Id
+    );
+    insert testCase;
+    Payment__c additional = new Payment__c(
+        Case__c = testCase.Id,
+        Payment_Type__c = 'Additional payment',
+        Status__c = 'Additional payment requested',
+        Total_Amount__c = 462.50,
+        Submission_Key__c = 'c71d9f4b-8e52-4a3f-b6d1-91e7c2a5f84e'
+    );
+    insert additional;
+    CaseTriggerHelper.enableProcessing();
+
+    String template =
+        '{"event_type":"ADDITIONAL_PAYMENT_RESPONSE","applicationId":"APP-ADDPAY-RESPONSE",' +
+        '"salesforceRequestId":"KEY","payment":{"paymentMethod":"BACS",' +
+        '"paymentStatus":"Processing additional payment","invoiceReference":"INV02/S3700045"}}';
+    List<Inbound_Request__c> requests = new List<Inbound_Request__c>{
+        new Inbound_Request__c(
+            Payload__c = template.replace('KEY', additional.Submission_Key__c),
+            Status__c = 'Received'
+        ),
+        new Inbound_Request__c(
+            Payload__c = template.replace('KEY', 'no-such-request'),
+            Status__c = 'Received'
+        )
+    };
+
+    Test.startTest();
+    insert requests;
+    Test.stopTest();
+
+    Map<Id, Inbound_Request__c> after = new Map<Id, Inbound_Request__c>(
+        [SELECT Status__c, Error_Log_Text__c FROM Inbound_Request__c WHERE Id IN :requests]
+    );
+    Assert.areEqual(
+        'Processed',
+        after.get(requests[0].Id).Status__c,
+        'Matched response should be Processed: ' + after.get(requests[0].Id).Error_Log_Text__c
+    );
+    Assert.areEqual('Failed', after.get(requests[1].Id).Status__c, 'Unmatched responses are marked Failed');
+    Assert.isTrue(after.get(requests[1].Id).Error_Log_Text__c.contains('No additional payment request found'));
+
+    Assert.areEqual(
+        'Processing additional payment',
+        [SELECT Status__c FROM Payment__c WHERE Id = :additional.Id].Status__c
+    );
+    Payment__c feeAfter = [SELECT Status__c, Total_Amount__c FROM Payment__c WHERE Id = :applicationFee.Id];
+    Assert.areEqual('success', feeAfter.Status__c, 'Application fee payment must not change');
+    Assert.areEqual(100, feeAfter.Total_Amount__c);
+}
+
 }

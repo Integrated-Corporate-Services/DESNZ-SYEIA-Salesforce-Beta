@@ -1,0 +1,206 @@
+/**
+ * Applies AWS ADDITIONAL_PAYMENT_RESPONSE events (SYEIA-2465) to the matching additional payment request.
+ *
+ * Runs without sharing because the AWS integration user can see but not edit additional payment requests: they are
+ * owned by the Case Officer who raised them, and the integration user has View All, not Modify All, on Payment__c.
+ * The request is matched exactly on Submission_Key__c (our paymentRequestId = AWS salesforceRequestId) and must
+ * belong to the Case with the payload's applicationId. Only payment fields on that one request are changed; the
+ * Case and the application fee payment are never updated, and nothing is sent back to AWS.
+ *
+ * Status transitions:
+ *   Additional payment requested -> Processing additional payment (BACS chosen)
+ *   Additional payment requested / Processing additional payment -> PAID (BACS confirmed, or card paid)
+ * A PAID request is never changed again. A response for a withdrawn request leaves it unchanged; a payment that was
+ * actually received is flagged on the inbound request (Partial Success) for investigation.
+ */
+public without sharing class AdditionalPaymentResponseHandler {
+    public static final String EVENT_TYPE = 'ADDITIONAL_PAYMENT_RESPONSE';
+    public static final String INVESTIGATE_PREFIX = 'INVESTIGATE: ';
+    private static final String SCENARIO = 'AdditionalPaymentResponseHandler.handle';
+    private static final String UK_TIME_ZONE = 'Europe/London';
+
+    private static final Map<String, String> STATUS_BY_PAYMENT_STATUS = new Map<String, String>{
+        'processing additional payment' => AdditionalPaymentService.STATUS_PROCESSING,
+        'paid' => AdditionalPaymentService.STATUS_PAID
+    };
+    private static final Map<String, String> METHOD_BY_PAYMENT_METHOD = new Map<String, String>{
+        'bacs' => AdditionalPaymentService.PAYMENT_METHOD_BACS,
+        'card' => AdditionalPaymentService.PAYMENT_METHOD_CARD
+    };
+
+    public static void handle(InboundForm_JSONParser parser, InboundForm_Processor.ProcessingResult result) {
+        result.formType = EVENT_TYPE;
+        try {
+            apply(parser, result);
+        } catch (Exception e) {
+            result.addError('Additional payment response failed: ' + e.getMessage());
+            Logger.error('Additional payment response failed: ' + e.getTypeName() + ': ' + e.getMessage());
+        }
+        Logger.setScenario(SCENARIO);
+        Logger.saveLog();
+    }
+
+    private static void apply(InboundForm_JSONParser parser, InboundForm_Processor.ProcessingResult result) {
+        String paymentRequestId = parser.getString('salesforceRequestId');
+        String applicationId = parser.getString('applicationId');
+        String rawStatus = parser.getString('payment.paymentStatus');
+        String rawMethod = parser.getString('payment.paymentMethod');
+        String newStatus = String.isBlank(rawStatus)
+            ? null
+            : STATUS_BY_PAYMENT_STATUS.get(rawStatus.trim().toLowerCase());
+        String method = String.isBlank(rawMethod) ? null : METHOD_BY_PAYMENT_METHOD.get(rawMethod.trim().toLowerCase());
+
+        if (String.isBlank(paymentRequestId) || String.isBlank(applicationId)) {
+            result.addError('salesforceRequestId and applicationId are required on ' + EVENT_TYPE);
+            return;
+        }
+        if (newStatus == null || method == null) {
+            result.addError(
+                'Unsupported paymentStatus "' +
+                    rawStatus +
+                    '" or paymentMethod "' +
+                    rawMethod +
+                    '" for salesforceRequestId=' +
+                    paymentRequestId
+            );
+            return;
+        }
+        // Card payments are only reported once they have succeeded
+        if (
+            method == AdditionalPaymentService.PAYMENT_METHOD_CARD &&
+            newStatus != AdditionalPaymentService.STATUS_PAID
+        ) {
+            result.addError('Card payments can only be reported as Paid. salesforceRequestId=' + paymentRequestId);
+            return;
+        }
+
+        // FOR UPDATE serialises this with a concurrent withdrawal of the same request
+        List<Payment__c> payments = [
+            SELECT Id, Status__c, Case__c, Case__r.AWS_Application_Id__c
+            FROM Payment__c
+            WHERE
+                Submission_Key__c = :paymentRequestId
+                AND Payment_Type__c = :AdditionalPaymentService.PAYMENT_TYPE_ADDITIONAL
+            LIMIT 1
+            FOR UPDATE
+        ];
+        if (payments.isEmpty()) {
+            result.addError('No additional payment request found for salesforceRequestId=' + paymentRequestId);
+            return;
+        }
+        Payment__c payment = payments[0];
+        if (payment.Case__r?.AWS_Application_Id__c != applicationId) {
+            result.addError(
+                'applicationId ' +
+                    applicationId +
+                    ' does not match the Case of additional payment request ' +
+                    payment.Id +
+                    ' (salesforceRequestId=' +
+                    paymentRequestId +
+                    ')'
+            );
+            return;
+        }
+
+        String reference =
+            'paymentRequestId=' +
+            paymentRequestId +
+            ', paymentId=' +
+            payment.Id +
+            ', caseId=' +
+            payment.Case__c;
+        if (payment.Status__c == AdditionalPaymentService.STATUS_WITHDRAWN) {
+            if (newStatus == AdditionalPaymentService.STATUS_PAID) {
+                String message =
+                    INVESTIGATE_PREFIX +
+                    'Payment received for a withdrawn additional payment request. ' +
+                    reference +
+                    ', paymentMethod=' +
+                    method +
+                    ', amountReceived=' +
+                    parser.getString('payment.amountReceived') +
+                    ', dateReceived=' +
+                    parser.getString('payment.dateReceived');
+                result.addWarning(message);
+                Logger.error(message);
+            } else {
+                Logger.warn(
+                    'Response ignored for a withdrawn additional payment request (' + rawStatus + '). ' + reference
+                );
+            }
+            return;
+        }
+        if (payment.Status__c == AdditionalPaymentService.STATUS_PAID) {
+            Logger.info(
+                'Response ignored: additional payment request is already Paid (' + rawStatus + '). ' + reference
+            );
+            return;
+        }
+        if (
+            payment.Status__c != AdditionalPaymentService.STATUS_REQUESTED &&
+            payment.Status__c != AdditionalPaymentService.STATUS_PROCESSING
+        ) {
+            result.addError(
+                'Additional payment request has unexpected status "' + payment.Status__c + '". ' + reference
+            );
+            return;
+        }
+
+        Payment__c changes = new Payment__c(Id = payment.Id, Status__c = newStatus, Payment_Method__c = method);
+        String invoiceReference = parser.getString('payment.invoiceReference');
+        if (String.isNotBlank(invoiceReference)) {
+            changes.Invoice_Reference__c = invoiceReference;
+        }
+        String invoiceDocumentId = parser.getString('payment.invoiceDocumentId');
+        if (String.isNotBlank(invoiceDocumentId)) {
+            changes.Invoice_Document_Id__c = invoiceDocumentId;
+        }
+        if (method == AdditionalPaymentService.PAYMENT_METHOD_BACS) {
+            String transactionNumber = parser.getString('payment.proofOfPayment.transactionNumber');
+            if (String.isNotBlank(transactionNumber)) {
+                changes.Transaction_Number__c = transactionNumber;
+            }
+            String proofOfPayment = buildProofOfPayment(parser);
+            if (proofOfPayment != null) {
+                changes.Proof_Of_Payment__c = proofOfPayment;
+            }
+        }
+        if (newStatus == AdditionalPaymentService.STATUS_PAID) {
+            changes.Amount_Received__c = parseAmount(parser.getString('payment.amountReceived'));
+            changes.Date_Received__c = toUkDate(parser.getDateTime('payment.dateReceived'));
+        }
+        update changes;
+        Logger.info('Additional payment request updated to ' + newStatus + ' (' + method + '). ' + reference);
+    }
+
+    @TestVisible
+    private static String buildProofOfPayment(InboundForm_JSONParser parser) {
+        List<AdditionalPaymentService.ProofOfPaymentDocument> documents = new List<AdditionalPaymentService.ProofOfPaymentDocument>();
+        for (Map<String, Object> item : parser.getObjectList('payment.proofOfPayment.documents')) {
+            Object fileId = item.containsKey('fileId') ? item.get('fileId') : item.get('file_id');
+            if (fileId == null || String.isBlank(String.valueOf(fileId))) {
+                continue;
+            }
+            AdditionalPaymentService.ProofOfPaymentDocument document = new AdditionalPaymentService.ProofOfPaymentDocument();
+            document.fileId = String.valueOf(fileId);
+            document.title = item.get('title') == null ? document.fileId : String.valueOf(item.get('title'));
+            documents.add(document);
+        }
+        return documents.isEmpty() ? null : JSON.serialize(documents);
+    }
+
+    // Amounts arrive as text such as "£1,250.00"
+    @TestVisible
+    private static Decimal parseAmount(String value) {
+        if (String.isBlank(value)) {
+            return null;
+        }
+        String digits = value.replaceAll('[^0-9.\\-]', '');
+        return String.isBlank(digits) ? null : Decimal.valueOf(digits).setScale(2);
+    }
+
+    @TestVisible
+    private static Date toUkDate(Datetime value) {
+        return value == null ? null : Date.valueOf(value.format('yyyy-MM-dd', UK_TIME_ZONE));
+    }
+}
