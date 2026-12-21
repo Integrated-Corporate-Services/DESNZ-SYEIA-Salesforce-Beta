@@ -915,12 +915,6 @@ TEXT(YEAR({!Selected_Date_of_Letter}))</expression>
                 </value>
             </inputParameters>
             <inputParameters>
-                <name>required</name>
-                <value>
-                    <booleanValue>true</booleanValue>
-                </value>
-            </inputParameters>
-            <inputParameters>
                 <name>value</name>
                 <value>
                     <elementReference>PartyRecord.Email__c</elementReference>
