@@ -4,6 +4,7 @@
     <description>Reason the Case Officer or Decision Manager gave for withdrawing the additional payment request. Shown in the request's section on the Payment Information tab once it is withdrawn.</description>
     <label>Reason for withdrawing</label>
     <length>131072</length>
+    <trackHistory>true</trackHistory>
     <trackTrending>false</trackTrending>
     <type>LongTextArea</type>
     <visibleLines>3</visibleLines>
