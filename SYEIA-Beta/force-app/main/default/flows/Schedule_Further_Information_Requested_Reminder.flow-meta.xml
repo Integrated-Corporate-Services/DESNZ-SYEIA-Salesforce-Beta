@@ -175,6 +175,13 @@
                     <numberValue>0.0</numberValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference>$Record.Case__r.Name</leftValueReference>
+                <operator>StartsWith</operator>
+                <rightValue>
+                    <stringValue>NWL</stringValue>
+                </rightValue>
+            </conditions>
             <connector>
                 <targetReference>Get_Metadata_Settings</targetReference>
             </connector>
@@ -235,13 +242,34 @@
     </processMetadataValues>
     <processType>AutoLaunchedFlow</processType>
     <recordLookups>
+        <name>Get_Case</name>
+        <label>Get Case</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Send_GOV_UK_Notify_Notification_Action</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Case__r.Id</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Case__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
         <name>Get_Metadata_Settings</name>
         <label>Get Metadata Settings</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Send_GOV_UK_Notify_Notification_Action</targetReference>
+            <targetReference>Get_Case</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -363,7 +391,7 @@
     <textTemplates>
         <name>temp_FurtherInformationRequestedReminder</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>{&quot;applicant_name&quot;:{!$Record.Case__r.Applicant_Name_Formula__c}, &quot;application_reference&quot;:{!$Record.Case__r.Name}, &quot;case_officer_name&quot;:{!$Record.Case__r.Case_Owner__c}, &quot;further_information_deadline_date&quot;:{!$Record.Further_Information_Requested_Deadline__c}, &quot;application_type&quot;:{!$Record.Case__r.Application_Type__c}}</text>
+        <text>{&quot;applicant_name&quot;:{!$Record.Case__r.Applicant_Name_Formula__c}, &quot;application_reference&quot;:{!$Record.Case__r.Name}, &quot;case_officer_name&quot;:{!Get_Case.Case_Owner__c}, &quot;further_information_deadline_date&quot;:{!$Record.Further_Information_Requested_Deadline__c}, &quot;application_type&quot;:{!$Record.Case__r.Application_Type__c}}</text>
     </textTemplates>
     <variables>
         <name>varNWLSendEmail</name>
