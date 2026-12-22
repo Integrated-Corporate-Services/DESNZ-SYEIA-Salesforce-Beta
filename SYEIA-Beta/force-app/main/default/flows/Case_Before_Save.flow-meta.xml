@@ -50,7 +50,7 @@
             <assignToReference>$Record.CTWR_Deadline__c</assignToReference>
             <operator>Add</operator>
             <value>
-                <numberValue>30.0</numberValue>
+                <numberValue>42.0</numberValue>
             </value>
         </assignmentItems>
         <connector>
