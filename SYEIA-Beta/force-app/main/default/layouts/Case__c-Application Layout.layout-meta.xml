@@ -242,6 +242,53 @@
         <style>TwoColumnsTopToBottom</style>
     </layoutSections>
     <layoutSections>
+        <customLabel>true</customLabel>
+        <detailHeading>false</detailHeading>
+        <editHeading>true</editHeading>
+        <label>Compulsory Purchase Order</label>
+        <layoutColumns>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Pre_Application_Meeting_Status__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Pre_Application_Meeting_Reason__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Order_Title__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Order_Purpose__c</field>
+            </layoutItems>
+        </layoutColumns>
+        <layoutColumns>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Public_Notice_Website_URL__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Newspaper_First_Published_Date__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Newspaper_Second_Published_Date__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Site_Notice_Date__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Statement_of_Service_Date__c</field>
+            </layoutItems>
+        </layoutColumns>
+        <style>TwoColumnsTopToBottom</style>
+    </layoutSections>
+    <layoutSections>
         <customLabel>false</customLabel>
         <detailHeading>false</detailHeading>
         <editHeading>true</editHeading>
@@ -350,12 +397,8 @@
     </relatedLists>
     <relatedLists>
         <fields>NAME</fields>
-        <fields>Sensitive_Area_Review_Id__c</fields>
-        <fields>Application_Id__c</fields>
-        <fields>Asset_Presence_Option_Id__c</fields>
-        <fields>Route_Id__c</fields>
-        <fields>Settings_Id__c</fields>
-        <fields>Updated_at__c</fields>
+        <fields>Type__c</fields>
+        <fields>Layer_Id__c</fields>
         <relatedList>Sensitive_Area_Review__c.Case__c</relatedList>
     </relatedLists>
     <relatedLists>

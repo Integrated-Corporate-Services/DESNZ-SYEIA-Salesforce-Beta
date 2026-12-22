@@ -284,7 +284,9 @@ private class InboundForm_CPOHandlerTest {
             SELECT Id, Name, AWS_Application_Id__c, Case_Type__c, Status__c,
                    Project_name__c, Project_Description__c, DNO__c, DNO_Name__c,
                    Applicant_Reference__c, Newspaper_First_Published_Date__c,
-                   Newspaper_Second_Published_Date__c
+                   Newspaper_Second_Published_Date__c, Order_Title__c,
+                   Order_Purpose__c, Public_Notice_Website_URL__c,
+                   Site_Notice_Date__c, Statement_of_Service_Date__c
             FROM Case__c
             WHERE AWS_Application_Id__c = :APPLICATION_ID
             LIMIT 1
@@ -369,6 +371,40 @@ private class InboundForm_CPOHandlerTest {
             Date.newInstance(2026, 4, 3),
             cpoCase.Newspaper_Second_Published_Date__c,
             'Second published date should come from publication 2'
+        );
+    }
+
+    /**
+     * The order and public notice details are held on CPO_Order_Details__c and
+     * CPO_Record_Notices__c, but the Project Information and Public Notices
+     * sections of the CPO case page read them as Case fields, so they are
+     * copied onto the Case as well.
+     */
+    @IsTest
+    static void copiesOrderAndNoticeDetailsOntoCase() {
+        process(getCpoJson());
+
+        Case__c cpoCase = getCpoCase();
+        Assert.areEqual('34123', cpoCase.Order_Title__c, 'Order name should reach the Case');
+        Assert.areEqual(
+            'TestCPO',
+            cpoCase.Order_Purpose__c,
+            'Order purpose should reach the Case'
+        );
+        Assert.areEqual(
+            'https://www.test.com',
+            cpoCase.Public_Notice_Website_URL__c,
+            'Order maps URL should reach the Case as the public notice website'
+        );
+        Assert.areEqual(
+            Date.newInstance(2026, 3, 27),
+            cpoCase.Site_Notice_Date__c,
+            'Site notice date should reach the Case'
+        );
+        Assert.areEqual(
+            Date.newInstance(2026, 3, 27),
+            cpoCase.Statement_of_Service_Date__c,
+            'Statement of service date should reach the Case'
         );
     }
 

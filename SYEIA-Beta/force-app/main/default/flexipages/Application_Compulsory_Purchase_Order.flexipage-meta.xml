@@ -198,22 +198,8 @@
         </itemInstances>
         <itemInstances>
             <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Post_Consultation__c</fieldItem>
-                <identifier>RecordPost_Consultation__cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Prior_Application_Status__c</fieldItem>
-                <identifier>RecordPrevious_Status__cField</identifier>
+                <fieldItem>Record.DNO__r.Additional_Contact_Email_Addresses__c</fieldItem>
+                <identifier>RecordDNO_rAdditional_Contact_Email_Addresses_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-d60841c8-bdb9-4567-adcd-f78d5c76798f</name>
@@ -230,6 +216,16 @@
             <fieldInstance>
                 <fieldItem>Record.DNO__r.Representative__r.Phone__c</fieldItem>
                 <identifier>RecordDNO_rRepresentative_rPhone_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Pre_Application_Meeting_Status__c</fieldItem>
+                <identifier>RecordPre_Application_Meeting_Status_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-d1eb8301-8fbd-497d-bb22-f1af02eee61a</name>
@@ -276,8 +272,8 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Plan_Reference__c</fieldItem>
-                <identifier>RecordPlan_Reference_cField</identifier>
+                <fieldItem>Record.Order_Title__c</fieldItem>
+                <identifier>RecordOrder_Title_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>
@@ -286,18 +282,8 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Earliest_Expected_Start_Date_Display__c</fieldItem>
-                <identifier>RecordEarliest_Expected_Start_Date_Display_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Tallest_Pole_Height__c</fieldItem>
-                <identifier>RecordTallest_Pole_Height_cField</identifier>
+                <fieldItem>Record.Applicant_Reference__c</fieldItem>
+                <identifier>RecordApplicant_Reference_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-7c8acf1e-b2f3-4618-93e2-b2eb06e9f7a6</name>
@@ -320,28 +306,8 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Applicant_Reference__c</fieldItem>
-                <identifier>RecordApplicant_Reference_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Latest_Expected_Start_Date_Display__c</fieldItem>
-                <identifier>RecordLatest_Expected_Start_Date_Display_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Type_of_Info_Requested_From_DNO__c</fieldItem>
-                <identifier>RecordType_of_Info_Requested_From_DNO__cField</identifier>
+                <fieldItem>Record.Order_Purpose__c</fieldItem>
+                <identifier>RecordOrder_Purpose_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-2e37690e-59a9-41e8-bbeb-1a08394f0d79</name>
@@ -378,8 +344,28 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.CPO_Submitted__c</fieldItem>
-                <identifier>RecordCPO_Submitted_cField</identifier>
+                <fieldItem>Record.Public_Notice_Website_URL__c</fieldItem>
+                <identifier>RecordPublic_Notice_Website_URL_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Newspaper_First_Published_Date__c</fieldItem>
+                <identifier>RecordNewspaper_First_Published_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Site_Notice_Date__c</fieldItem>
+                <identifier>RecordSite_Notice_Date_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-33a44573-f4db-4c13-859d-22adb78fb190</name>
@@ -392,8 +378,18 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Related_CPO_Details__c</fieldItem>
-                <identifier>RecordRelated_CPO_Details_cField</identifier>
+                <fieldItem>Record.Newspaper_Second_Published_Date__c</fieldItem>
+                <identifier>RecordNewspaper_Second_Published_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Statement_of_Service_Date__c</fieldItem>
+                <identifier>RecordStatement_of_Service_Date_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-e334298f-b95e-4ce4-8be7-0e85260ea6af</name>
@@ -476,6 +472,66 @@
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
                 <identifier>flexipage_fieldSection</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentInstanceProperties>
+                    <name>actionNames</name>
+                    <valueList>
+                        <valueListItems>
+                            <value>New</value>
+                        </valueListItems>
+                    </valueList>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>adminFilters</name>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>maxRecordsToDisplay</name>
+                    <value>10</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>parentFieldApiName</name>
+                    <value>Case__c.Id</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>relatedListApiName</name>
+                    <value>CPO_Inspection_Locations__r</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>relatedListDisplayType</name>
+                    <value>ADVGRID</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>relatedListFieldAliases</name>
+                    <valueList>
+                        <valueListItems>
+                            <value>Inspection_Address__c</value>
+                        </valueListItems>
+                        <valueListItems>
+                            <value>Available_From__c</value>
+                        </valueListItems>
+                    </valueList>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>relatedListLabel</name>
+                    <value>Inspection Addresses</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>showActionBar</name>
+                    <value>true</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>sortFieldAlias</name>
+                    <value>Display_Order__c</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>sortFieldOrder</name>
+                    <value>Default</value>
+                </componentInstanceProperties>
+                <componentName>lst:dynamicRelatedList</componentName>
+                <identifier>lst_dynamicRelatedListInspectionAddresses</identifier>
             </componentInstance>
         </itemInstances>
         <name>detailTabContent</name>
@@ -1192,66 +1248,6 @@
                 </componentInstanceProperties>
                 <componentName>lst:dynamicRelatedList</componentName>
                 <identifier>lst_dynamicRelatedList4</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>actionNames</name>
-                    <valueList>
-                        <valueListItems>
-                            <value>New</value>
-                        </valueListItems>
-                    </valueList>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>adminFilters</name>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>maxRecordsToDisplay</name>
-                    <value>10</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>parentFieldApiName</name>
-                    <value>Case__c.Id</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListApiName</name>
-                    <value>CPO_Inspection_Locations__r</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListDisplayType</name>
-                    <value>ADVGRID</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListFieldAliases</name>
-                    <valueList>
-                        <valueListItems>
-                            <value>NAME</value>
-                        </valueListItems>
-                        <valueListItems>
-                            <value>Address__c</value>
-                        </valueListItems>
-                    </valueList>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListLabel</name>
-                    <value>CPO Inspection Locations</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>showActionBar</name>
-                    <value>true</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>sortFieldAlias</name>
-                    <value>__DEFAULT__</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>sortFieldOrder</name>
-                    <value>Default</value>
-                </componentInstanceProperties>
-                <componentName>lst:dynamicRelatedList</componentName>
-                <identifier>lst_dynamicRelatedList</identifier>
             </componentInstance>
         </itemInstances>
         <itemInstances>

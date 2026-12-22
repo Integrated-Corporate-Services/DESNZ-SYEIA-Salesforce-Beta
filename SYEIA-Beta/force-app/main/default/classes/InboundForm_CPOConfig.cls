@@ -90,6 +90,21 @@ public class InboundForm_CPOConfig {
             'Project_Description__c'
         ));
 
+        // ----- Order Details -----
+        // Also written to CPO_Order_Details__c below. The Case copy is what
+        // the Project Information section of the CPO case page reads, the
+        // same way the newspaper publication dates are copied onto the Case
+        // in InboundForm_CPOHandler.
+        config.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'sections.orderDetails.orderName',
+            'Order_Title__c'
+        ));
+
+        config.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'sections.orderDetails.purpose',
+            'Order_Purpose__c'
+        ));
+
         // ----- Applicant Details -----
         // The two payloads name the applicant organisation differently: the
         // SUBMITTED one uses applicantName, the DRAFT one organisationName and
@@ -118,6 +133,25 @@ public class InboundForm_CPOConfig {
         config.addFieldMapping(InboundForm_MappingConfig.stringField(
             'sections.preSubmissionMeeting.reason',
             'Pre_Application_Meeting_Reason__c'
+        ));
+
+        // ----- Public Notices -----
+        // Also written to CPO_Record_Notices__c below, for the same reason as
+        // the order details above: the Public Notices section of the CPO case
+        // page shows these as Case fields.
+        config.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'sections.recordNotices.orderMapsUrl',
+            'Public_Notice_Website_URL__c'
+        ));
+
+        config.addFieldMapping(InboundForm_MappingConfig.dateField(
+            'sections.recordNotices.siteNotice.mostRecentDisplayedOn',
+            'Site_Notice_Date__c'
+        ));
+
+        config.addFieldMapping(InboundForm_MappingConfig.dateField(
+            'sections.recordNotices.statementOfService.lastPersonServedOn',
+            'Statement_of_Service_Date__c'
         ));
     }
 

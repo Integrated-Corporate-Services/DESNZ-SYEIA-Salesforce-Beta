@@ -18,6 +18,11 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>false</editable>
+        <field>CPO_Inspection_Location__c.Inspection_Address__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>true</editable>
         <field>CPO_Inspection_Location__c.Record_Notices__c</field>
         <readable>true</readable>

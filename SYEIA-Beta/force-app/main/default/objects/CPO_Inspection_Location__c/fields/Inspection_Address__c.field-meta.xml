@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Inspection_Address__c</fullName>
+    <description>The linked inspection address on a single line. The Inspection Addresses related list on the CPO case page shows this instead of Address__c, which renders as the Address record&apos;s auto-number.</description>
+    <externalId>false</externalId>
+    <formula>MID(
+  IF(ISBLANK(Address__r.Address_Line1__c), &quot;&quot;, &quot;, &quot; + Address__r.Address_Line1__c) +
+  IF(ISBLANK(Address__r.Address_Line_2__c), &quot;&quot;, &quot;, &quot; + Address__r.Address_Line_2__c) +
+  IF(ISBLANK(Address__r.Town_City__c), &quot;&quot;, &quot;, &quot; + Address__r.Town_City__c) +
+  IF(ISBLANK(Address__r.County__c), &quot;&quot;, &quot;, &quot; + Address__r.County__c) +
+  IF(ISBLANK(Address__r.Postcode__c), &quot;&quot;, &quot;, &quot; + Address__r.Postcode__c),
+  3,
+  255
+)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Inspection Address</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>
