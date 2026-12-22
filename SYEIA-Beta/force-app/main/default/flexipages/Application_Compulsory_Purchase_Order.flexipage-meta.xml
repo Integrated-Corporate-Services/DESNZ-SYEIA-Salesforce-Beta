@@ -192,14 +192,18 @@
         </itemInstances>
         <itemInstances>
             <fieldInstance>
-                <fieldItem>Record.DNO__r.Representative__r.Email__c</fieldItem>
-                <identifier>RecordDNO_rRepresentative_rEmail_cField</identifier>
+                <fieldItem>Record.DNO__r.Additional_Contact_Email_Addresses__c</fieldItem>
+                <identifier>RecordDNO_rAdditional_Contact_Email_Addresses_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>
             <fieldInstance>
-                <fieldItem>Record.DNO__r.Additional_Contact_Email_Addresses__c</fieldItem>
-                <identifier>RecordDNO_rAdditional_Contact_Email_Addresses_cField</identifier>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Pre_Application_Meeting_Status__c</fieldItem>
+                <identifier>RecordPre_Application_Meeting_Status_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-d60841c8-bdb9-4567-adcd-f78d5c76798f</name>
@@ -214,18 +218,12 @@
         </itemInstances>
         <itemInstances>
             <fieldInstance>
-                <fieldItem>Record.DNO__r.Representative__r.Phone__c</fieldItem>
-                <identifier>RecordDNO_rRepresentative_rPhone_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
                 <fieldInstanceProperties>
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Pre_Application_Meeting_Status__c</fieldItem>
-                <identifier>RecordPre_Application_Meeting_Status_cField</identifier>
+                <fieldItem>Record.Applicant_Reference__c</fieldItem>
+                <identifier>RecordApplicant_Reference_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-d1eb8301-8fbd-497d-bb22-f1af02eee61a</name>
@@ -274,16 +272,6 @@
                 </fieldInstanceProperties>
                 <fieldItem>Record.Order_Title__c</fieldItem>
                 <identifier>RecordOrder_Title_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Applicant_Reference__c</fieldItem>
-                <identifier>RecordApplicant_Reference_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-7c8acf1e-b2f3-4618-93e2-b2eb06e9f7a6</name>
@@ -844,6 +832,50 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
+                <fieldItem>Record.PINS_PEDW_Reference__c</fieldItem>
+                <identifier>RecordPINS_PEDW_Reference_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Inquiry_Hearing_End_Date__c</fieldItem>
+                <identifier>RecordInquiry_Hearing_End_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Inspector_Appointed_Date__c</fieldItem>
+                <identifier>RecordInspector_Appointed_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Procedure__c</fieldItem>
+                <identifier>RecordProcedure_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <name>Facet-66049405-d2d7-4c64-843d-423d698fc78f</name>
+        <type>Facet</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
                 <fieldItem>Record.Inquiry_Hearing_Start_Date__c</fieldItem>
                 <identifier>RecordInquiry_Hearing_Start_Date_cField</identifier>
             </fieldInstance>
@@ -866,30 +898,6 @@
                 </fieldInstanceProperties>
                 <fieldItem>Record.Inspector_Report_Issued_Date__c</fieldItem>
                 <identifier>RecordInspector_Report_Issued_Date_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-66049405-d2d7-4c64-843d-423d698fc78f</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Inquiry_Hearing_End_Date__c</fieldItem>
-                <identifier>RecordInquiry_Hearing_End_Date_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Inspector_Appointed_Date__c</fieldItem>
-                <identifier>RecordInspector_Appointed_Date_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <itemInstances>

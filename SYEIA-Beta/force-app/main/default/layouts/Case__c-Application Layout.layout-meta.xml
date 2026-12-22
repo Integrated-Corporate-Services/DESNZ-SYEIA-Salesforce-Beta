@@ -263,6 +263,10 @@
                 <behavior>Edit</behavior>
                 <field>Order_Purpose__c</field>
             </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>PINS_PEDW_Reference__c</field>
+            </layoutItems>
         </layoutColumns>
         <layoutColumns>
             <layoutItems>
