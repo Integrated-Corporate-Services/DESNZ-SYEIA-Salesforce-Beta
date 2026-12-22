@@ -303,6 +303,28 @@ private class AdditionalPaymentResponseHandlerTest {
         Assert.areEqual(owner.Id, after.OwnerId, 'Ownership is unchanged');
     }
 
+    // AWS now sends proof of payment as documentId (the id the download endpoint takes); older names still work
+    @IsTest
+    static void proofOfPaymentAcceptsDocumentIdFileIdAndFileUnderscoreId() {
+        String json =
+            '{"payment":{"proofOfPayment":{"documents":[' +
+            '{"title":"2.pdf","documentId":"01137615-9a1c-462a-8936-f78c0c1e9f4d"},' +
+            '{"title":"1.pdf","fileId":"file-1"},' +
+            '{"title":"0.pdf","file_id":"file-0"},' +
+            '{"title":"no-id.pdf"}' +
+            ']}}}';
+
+        List<AdditionalPaymentService.ProofOfPaymentDocument> documents = AdditionalPaymentService.parseProofOfPayment(
+            AdditionalPaymentResponseHandler.buildProofOfPayment(new InboundForm_JSONParser(json))
+        );
+
+        Assert.areEqual(3, documents.size(), 'A document without any id is skipped');
+        Assert.areEqual('2.pdf', documents[0].title);
+        Assert.areEqual('01137615-9a1c-462a-8936-f78c0c1e9f4d', documents[0].fileId);
+        Assert.areEqual('file-1', documents[1].fileId);
+        Assert.areEqual('file-0', documents[2].fileId);
+    }
+
     @IsTest
     static void parsesAmountsAndUkDates() {
         Assert.areEqual(1250.00, AdditionalPaymentResponseHandler.parseAmount('£1,250.00'));

@@ -241,7 +241,8 @@ public without sharing class AdditionalPaymentResponseHandler {
     private static String buildProofOfPayment(InboundForm_JSONParser parser) {
         List<AdditionalPaymentService.ProofOfPaymentDocument> documents = new List<AdditionalPaymentService.ProofOfPaymentDocument>();
         for (Map<String, Object> item : parser.getObjectList('payment.proofOfPayment.documents')) {
-            Object fileId = item.containsKey('fileId') ? item.get('fileId') : item.get('file_id');
+            // AWS has sent the document id as fileId, file_id and documentId; the download endpoint takes this id
+            Object fileId = firstPresent(item, new List<String>{ 'documentId', 'fileId', 'file_id' });
             if (fileId == null || String.isBlank(String.valueOf(fileId))) {
                 continue;
             }
@@ -251,6 +252,16 @@ public without sharing class AdditionalPaymentResponseHandler {
             documents.add(document);
         }
         return documents.isEmpty() ? null : JSON.serialize(documents);
+    }
+
+    private static Object firstPresent(Map<String, Object> item, List<String> keys) {
+        for (String key : keys) {
+            Object value = item.get(key);
+            if (value != null && String.isNotBlank(String.valueOf(value))) {
+                return value;
+            }
+        }
+        return null;
     }
 
     // Amounts arrive as text such as "£1,250.00"
