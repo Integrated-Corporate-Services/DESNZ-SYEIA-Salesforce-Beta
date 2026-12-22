@@ -12,20 +12,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -33,21 +30,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -66,20 +60,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -87,21 +78,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -120,20 +108,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -141,21 +126,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -174,20 +156,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -195,21 +174,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -228,20 +204,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -249,21 +222,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -288,28 +258,24 @@
             <name>documentTitle</name>
             <value>
                 <elementReference>formula_DocumentTitle</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>referenceObject</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>templateContentVersionId</name>
             <value>
                 <elementReference>Get_NW_Checklist_Existing_lines_internal_DocumentTemplateContentDoc.LatestContentVersionId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>tokenData</name>
             <value>
                 <elementReference>formula_TokenData</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>DocGen_DocumentGenerationWrapper</nameSegment>
@@ -327,20 +293,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -348,21 +311,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -381,20 +341,17 @@
             <name>faultMessage</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>flowName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>Screen_DocGen_NW_Checklist_Existing_Lines_internal</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>loggingLevelName</name>
             <value>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
                 <stringValue>ERROR</stringValue>
             </value>
         </inputParameters>
@@ -402,21 +359,18 @@
             <name>message</name>
             <value>
                 <elementReference>$Flow.FaultMessage</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>recordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>saveLog</name>
             <value>
                 <booleanValue>true</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>FlowLogEntry</nameSegment>
@@ -1147,6 +1101,14 @@
         </value>
     </choices>
     <choices>
+        <name>OptionNA</name>
+        <choiceText>N/A</choiceText>
+        <dataType>String</dataType>
+        <value>
+            <stringValue>N/A</stringValue>
+        </value>
+    </choices>
+    <choices>
         <name>OptionNo</name>
         <choiceText>&lt;p _msttexthash=&quot;18642&quot; _msthash=&quot;6654&quot;&gt;NO&lt;/p&gt;</choiceText>
         <dataType>String</dataType>
@@ -1607,12 +1569,6 @@ TEXT(YEAR(TODAY()))</expression>
             <fieldText>&lt;p&gt;&lt;strong&gt;PAYMENT&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;em style=&quot;font-family: Arial, sans-serif; font-size: 10pt;&quot;&gt;(Do not deem valid until the DNO application payment has been received)&lt;/em&gt;&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -1631,6 +1587,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Has_payment_been_made_by_the_DNO</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Has payment been made by the DNO?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -1696,12 +1653,6 @@ TEXT(YEAR(TODAY()))</expression>
             <fieldText>&lt;p&gt;&lt;strong&gt;NOTICE TO REMOVE (NTR)&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;em style=&quot;font-family: Arial, sans-serif; font-size: 10pt;&quot;&gt;(If the NTR is not clear and unequivocal the application is invalid)&lt;/em&gt;&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -1720,6 +1671,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_written_notice_to_remove_enclosed</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the written notice to remove enclosed?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -1779,6 +1731,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Does_the_NTR_date_given_on_the_Portal_match_the_date_of_the_NTR_document</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Does the NTR date given on the Portal match the date of the NTR document?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -1838,6 +1791,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_it_a_clear_unequivocal_notice_to_remove</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is it a clear, unequivocal notice to remove (or move, relocate divert etc) the line from the land?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -1892,12 +1846,6 @@ TEXT(YEAR(TODAY()))</expression>
             <fieldText>&lt;p&gt;&lt;strong&gt;APPLICATION&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;(Any other ambiguous or missing information should be clarified with the DNO before proceeding)&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -1916,6 +1864,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_application_date_within_three_months_of_the_notice_to_remove</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the application date within three months of the notice to remove?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -1980,12 +1929,6 @@ TEXT(YEAR(TODAY()))</expression>
             <name>EmptyLine_1</name>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -2017,6 +1960,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Does_the_application_confirm_the_location_of_the_land_full_address_with_postcode</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Does the application confirm the location of the land, full address with postcode?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2076,6 +2020,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Do_the_land_boundaries_match_the_land_registry_documents</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Do the land boundaries match the land registry documents?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2135,6 +2080,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_Electric_line_correctly_listed_under_the_asset_schedule</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the Electric line correctly listed under the asset schedule?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2207,6 +2153,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Show_the_location_of_the_line</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Show the location of the  line?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2265,6 +2212,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Show_the_land_boundaries</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Show the land boundaries?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2323,6 +2271,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Show_any_other_lines_crossing_the_land</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Show any other lines crossing the land?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2381,6 +2330,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Distinguish_between_proposed_lines_placed_overhead_and_underground</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Distinguish between proposed lines placed overhead and underground?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2439,6 +2389,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Distinguish_between_high_and_low_voltage_lines</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Distinguish between high and low voltage lines?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2491,12 +2442,6 @@ TEXT(YEAR(TODAY()))</expression>
             <name>EmptyLine_2</name>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -2528,6 +2473,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_land_registered</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the land registered?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2587,6 +2533,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Do_the_landowner_s_details_name_and_address_match_the_land</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Do the landowner’s details (name and address) match the land registry documents?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2646,6 +2593,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Do_the_Land_Register_and_Title_Plan_have_the_same_reference_number</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Do the Land Register and Title Plan have the same reference number?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2699,12 +2647,6 @@ TEXT(YEAR(TODAY()))</expression>
             <name>EmptyLine_3</name>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -2736,6 +2678,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Has_the_DNO_confirmed_whether_negotiations_are_in_progress</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Has the DNO confirmed whether negotiations are in progress?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2794,6 +2737,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Has_the_DNO_requested_the_application_to_be_held_in_abeyance</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Has the DNO requested the application to be held in abeyance?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2852,6 +2796,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Any_comments_to_note</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Any comments to note?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2904,12 +2849,6 @@ TEXT(YEAR(TODAY()))</expression>
             <name>EmptyLine_4</name>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -2941,6 +2880,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Has_the_landowner_signed_a_wayleave_with_the_DNO</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Has the landowner signed a wayleave with the DNO?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -2999,6 +2939,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Has_the_landowner_inherited_a_necessary_wayleave_in_relation_to_the_specific_ass</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Has the landowner inherited a necessary wayleave in relation to the specific assets as consented by the SoS?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3057,6 +2998,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_previous_wayleave_attached</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the previous wayleave attached?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3116,6 +3058,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_there_any_information_to_suggest_the_landowner_has_been_accepting_payments_cr</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is there any information to suggest the landowner has been accepting payments, creating an implied wayleave?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3174,6 +3117,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>If_an_implied_wayleave_has_been_created_has_the_DNO_provided_proof_of_payments</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>If an implied wayleave has been created, has the DNO provided proof of payments?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3232,6 +3176,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_written_notice_to_terminate_enclosed</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the written notice to terminate enclosed?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3291,6 +3236,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>If_notice_to_terminate_served_has_the_full_expiration_period_expired</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>If notice to terminate served, has the full expiration period expired?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3363,6 +3309,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Para_8_1_a_the_expiration_of_the_wayleave_where_the_landowner_has_given_notice_e</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Para 8(1)(a) – the expiration of the wayleave, where the landowner has given notice either within three months before the end of an agreement or anytime after.</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3421,6 +3368,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Para_8_1_b_the_landowner_has_served_a_NTT_within_the_term_of_the_existing_agreem</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Para 8(1)(b) – the landowner has served a NTT within the term of the existing agreement or where an implied wayleave exists due to receipt of payments.</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3480,6 +3428,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Para_8_1_c_change_of_ownership_or_occupation_whereby_an_existing_wayleave_ceases</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Para 8(1)(c) - change of ownership or occupation whereby an existing wayleave ceases to be binding and NTR served at any time by new landowners.</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3533,12 +3482,6 @@ TEXT(YEAR(TODAY()))</expression>
             <name>EmptyLine5</name>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -3570,6 +3513,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Are_there_any_comments_from_the_DNO_that_need_to_be_raised_with_the_consent_mana</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Are there any comments from the DNO that need to be raised with the consent manager?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3628,6 +3572,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Does_the_application_relate_to_one_parcel_of_land</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Does the application relate to one parcel of land?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3686,6 +3631,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Are_there_any_linked_applications_If_yes_please_list_reference_number_s</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Are there any linked applications?  If, yes, please list reference number(s).</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3745,6 +3691,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Should_this_application_be_treated_as_a_high_priority</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Should this application be treated as a high priority?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3799,12 +3746,6 @@ TEXT(YEAR(TODAY()))</expression>
             <fieldText>&lt;p&gt;&lt;strong&gt;DOCUMENT CHECKLIST&lt;/strong&gt;&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -3823,6 +3764,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Application_plan_s</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Application plan(s)</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3881,6 +3823,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Previous_wayleave_agreement</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Previous wayleave agreement</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3939,6 +3882,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Land_Registry_Register</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Land Registry (Register)</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -3997,6 +3941,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Land_Registry_Title_Plan</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Land Registry (Title Plan)</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -4055,6 +4000,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Notice_to_Terminate</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Notice to Terminate</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -4113,6 +4059,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Notice_to_Remove</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Notice to Remove</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -4171,6 +4118,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Additional_correspondence</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Additional correspondence</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -4225,12 +4173,6 @@ TEXT(YEAR(TODAY()))</expression>
             <fieldText>&lt;p&gt;&lt;strong&gt;CASE OFFICER ASSESSMENT&lt;/strong&gt;&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
-                <styleSettings>
-                    <propertyName>--flowruntime-c-displaytext-background-color</propertyName>
-                    <propertyValue>
-                        <stringValue>#E7E2E2</stringValue>
-                    </propertyValue>
-                </styleSettings>
                 <verticalAlignment>
                     <stringValue>top</stringValue>
                 </verticalAlignment>
@@ -4249,6 +4191,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_the_application_valid</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is the application valid?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -4308,6 +4251,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>Is_further_information_required</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>Is further information required?</fieldText>
                     <fieldType>DropdownBox</fieldType>
@@ -4366,6 +4310,7 @@ TEXT(YEAR(TODAY()))</expression>
                     <name>If_further_information_requested_has_it_been_received</name>
                     <choiceReferences>OptionYes</choiceReferences>
                     <choiceReferences>OptionNo</choiceReferences>
+                    <choiceReferences>OptionNA</choiceReferences>
                     <dataType>String</dataType>
                     <fieldText>If further information requested, has it been received?</fieldText>
                     <fieldType>DropdownBox</fieldType>
