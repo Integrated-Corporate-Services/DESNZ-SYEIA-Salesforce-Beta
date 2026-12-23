@@ -1605,6 +1605,10 @@
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>
+        <tab>Case_Management_Dashboard1</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
         <tab>Case_Management_Dashboard_NWL</tab>
         <visibility>Visible</visibility>
     </tabSettings>

@@ -40,7 +40,7 @@
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <elementReference>$Label.S37_Email</elementReference>
+                <stringValue>claire.rannard2@energysecurity.gov.uk</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
@@ -476,8 +476,7 @@
     </decisions>
     <description>Send Section 37 Letter
 Email Template
-LPA Email
-Section 37</description>
+LPA Email</description>
     <environments>Default</environments>
     <formulas>
         <name>formula_emailSubject_DV</name>
@@ -720,8 +719,22 @@ Section 37</description>
                 <elementReference>collection_CDLIds</elementReference>
             </value>
         </filters>
+        <filters>
+            <field>FileType</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>PDF</stringValue>
+            </value>
+        </filters>
         <getFirstRecordOnly>false</getFirstRecordOnly>
         <object>ContentVersion</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>ContentDocumentId</queriedFields>
+        <queriedFields>Title</queriedFields>
+        <queriedFields>FileExtension</queriedFields>
+        <queriedFields>ContentSize</queriedFields>
+        <queriedFields>CreatedDate</queriedFields>
+        <queriedFields>FileType</queriedFields>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
     <recordLookups>

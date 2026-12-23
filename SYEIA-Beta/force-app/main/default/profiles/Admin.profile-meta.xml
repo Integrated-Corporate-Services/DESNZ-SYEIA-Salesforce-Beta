@@ -15,6 +15,10 @@
         <visibility>DefaultOn</visibility>
     </tabVisibilities>
     <tabVisibilities>
+        <tab>Case_Management_Dashboard1</tab>
+        <visibility>DefaultOn</visibility>
+    </tabVisibilities>
+    <tabVisibilities>
         <tab>Case_Management_Dashboard_NWL</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>

@@ -1,3 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<SharingRules xmlns="http://soap.sforce.com/2006/04/metadata"/>
-
+<SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+    <sharingCriteriaRules>
+        <fullName>Case_Officer_Party_Read_Only</fullName>
+        <accessLevel>Read</accessLevel>
+        <description>Allow case officers to only read the Party records</description>
+        <label>Case Officer Party Read Only</label>
+        <sharedTo>
+            <group>PG_Case_Officer</group>
+        </sharedTo>
+        <criteriaItems>
+            <field>Application_Party_Id__c</field>
+            <operation>notEqual</operation>
+            <value></value>
+        </criteriaItems>
+        <includeRecordsOwnedByAll>true</includeRecordsOwnedByAll>
+    </sharingCriteriaRules>
+    <sharingCriteriaRules>
+        <fullName>Decision_Manager_Party_Read_Write</fullName>
+        <accessLevel>Edit</accessLevel>
+        <description>Decision managers to edit the party details</description>
+        <label>Decision Manager Party Read Write</label>
+        <sharedTo>
+            <group>PG_Decision_Manager</group>
+        </sharedTo>
+        <criteriaItems>
+            <field>Application_Party_Id__c</field>
+            <operation>notEqual</operation>
+            <value></value>
+        </criteriaItems>
+        <includeRecordsOwnedByAll>true</includeRecordsOwnedByAll>
+    </sharingCriteriaRules>
+</SharingRules>

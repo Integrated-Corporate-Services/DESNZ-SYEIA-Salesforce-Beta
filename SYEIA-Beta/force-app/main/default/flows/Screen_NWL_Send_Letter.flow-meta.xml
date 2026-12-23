@@ -17,31 +17,21 @@
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientAddresses</name>
-            <value>
-                <collectionElements>
-                    <elementReference>collection_ToAddresses</elementReference>
-                </collectionElements>
-            </value>
+            <value/>
         </inputParameters>
         <inputParameters>
             <name>ccAddresses</name>
-            <value>
-                <collectionElements>
-                    <elementReference>collection_CcAddresses</elementReference>
-                </collectionElements>
-            </value>
+            <value/>
         </inputParameters>
         <inputParameters>
             <name>senderType</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>OrgWideEmailAddress</stringValue>
             </value>
         </inputParameters>
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <inputConfiguratorMode>Custom</inputConfiguratorMode>
                 <stringValue>necessarywayleaves@energysecurity.gov.uk</stringValue>
             </value>
         </inputParameters>
@@ -55,14 +45,12 @@
             <name>emailSubject</name>
             <value>
                 <elementReference>formula_emailSubject_DV</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>emailBody</name>
             <value>
                 <elementReference>EmailComposer.value</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
@@ -75,7 +63,6 @@
             <name>attachmentId</name>
             <value>
                 <elementReference>SelectedAttachmentIds</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
@@ -85,7 +72,6 @@
             <name>relatedRecordId</name>
             <value>
                 <elementReference>recordId</elementReference>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
@@ -98,14 +84,12 @@
             <name>addThreadingTokenToBody</name>
             <value>
                 <booleanValue>false</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <inputParameters>
             <name>addThreadingTokenToSubject</name>
             <value>
                 <booleanValue>false</booleanValue>
-                <inputConfiguratorMode>Resource</inputConfiguratorMode>
             </value>
         </inputParameters>
         <nameSegment>emailSimple</nameSegment>
@@ -151,6 +135,22 @@
         </assignmentItems>
         <connector>
             <targetReference>Loop_Selected_Attachments</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Assign_Applicant_to_Recipient_Name</name>
+        <label>Assign Applicant to Recipient Name</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_Case.Applicant_Name_Formula__c</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Email_Builder_Screen</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -251,7 +251,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Email_Builder_Screen</targetReference>
+            <targetReference>Assign_Recipient_Name</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -264,6 +264,22 @@
             <operator>Assign</operator>
             <value>
                 <elementReference>Get_Case.Objector__r.Email__c</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Assign_Recipient_Name</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Assign_Recipient_Name</name>
+        <label>Assign Recipient Name</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Find_Landowner_Party.Name</elementReference>
             </value>
         </assignmentItems>
         <connector>
@@ -290,7 +306,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Email_Builder_Screen</targetReference>
+            <targetReference>Assign_Applicant_to_Recipient_Name</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -313,7 +329,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Email_Builder_Screen</targetReference>
+            <targetReference>Assign_Recipient_Name</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -336,7 +352,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Email_Builder_Screen</targetReference>
+            <targetReference>Assign_Recipient_Name</targetReference>
         </connector>
     </assignments>
     <choices>
@@ -1752,11 +1768,25 @@ CTWR Letter Sent</description>
                 <elementReference>collection_CDLIds</elementReference>
             </value>
         </filters>
+        <filters>
+            <field>FileType</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>PDF</stringValue>
+            </value>
+        </filters>
         <getFirstRecordOnly>false</getFirstRecordOnly>
         <limit>
             <numberValue>20.0</numberValue>
         </limit>
         <object>ContentVersion</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>ContentDocumentId</queriedFields>
+        <queriedFields>Title</queriedFields>
+        <queriedFields>FileExtension</queriedFields>
+        <queriedFields>ContentSize</queriedFields>
+        <queriedFields>CreatedDate</queriedFields>
+        <queriedFields>FileType</queriedFields>
         <sortField>CreatedDate</sortField>
         <sortOrder>Desc</sortOrder>
         <storeOutputAutomatically>true</storeOutputAutomatically>
@@ -2766,7 +2796,7 @@ CTWR Letter Sent</description>
     <textTemplates>
         <name>template_NTR_Email_Template</name>
         <isViewedAsPlainText>false</isViewedAsPlainText>
-        <text>&lt;p&gt;Dear {!Get_Case.Applicant_Name_Formula__c}&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Please find the attached letter and any attachments (if included) for your attention.&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Please read the letter and if applicable, complete any actions requested as soon as possible.&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Regards&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The Necessary Wayleaves Team&lt;/p&gt;</text>
+        <text>&lt;p&gt;Dear  {!varRecipientName}&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Please find the attached letter and any attachments (if included) for your attention.&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Please read the letter and if applicable, complete any actions requested as soon as possible.&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;Regards&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;The Necessary Wayleaves Team&lt;/p&gt;</text>
     </textTemplates>
     <textTemplates>
         <name>template_NW03_Invalid_NTT_only</name>
@@ -2842,5 +2872,12 @@ CTWR Letter Sent</description>
         <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>varRecipientName</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>true</isOutput>
     </variables>
 </Flow>

@@ -220,13 +220,6 @@
             </value>
         </assignmentItems>
         <assignmentItems>
-            <assignToReference>varFIR_Record.Further_Information_Requested_Deadline__c</assignToReference>
-            <operator>Assign</operator>
-            <value>
-                <elementReference>Further_Information_Requested_Deadline</elementReference>
-            </value>
-        </assignmentItems>
-        <assignmentItems>
             <assignToReference>varFIR_Record.Additional_Information_Required__c</assignToReference>
             <operator>Assign</operator>
             <value>
@@ -756,22 +749,6 @@ Type Of Information Requested</description>
                         </width>
                     </styleProperties>
                 </fields>
-                <fields>
-                    <name>Further_Information_Requested_Deadline</name>
-                    <dataType>Date</dataType>
-                    <fieldText>Further Information Requested Deadline</fieldText>
-                    <fieldType>InputField</fieldType>
-                    <inputsOnNextNavToAssocScrn>UseStoredValues</inputsOnNextNavToAssocScrn>
-                    <isRequired>true</isRequired>
-                    <styleProperties>
-                        <verticalAlignment>
-                            <stringValue>top</stringValue>
-                        </verticalAlignment>
-                        <width>
-                            <stringValue>12</stringValue>
-                        </width>
-                    </styleProperties>
-                </fields>
                 <inputParameters>
                     <name>width</name>
                     <value>
@@ -1027,7 +1004,7 @@ Type Of Information Requested</description>
             <targetReference>Further_Information_Request</targetReference>
         </connector>
     </start>
-    <status>Active</status>
+    <status>Obsolete</status>
     <textTemplates>
         <name>tt_FIR_Email_Template</name>
         <isViewedAsPlainText>false</isViewedAsPlainText>
