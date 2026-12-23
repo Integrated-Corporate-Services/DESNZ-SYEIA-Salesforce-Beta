@@ -1,6 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <actionCalls>
+        <description>SYEIA-2483: records the sent letter versions and documents on the tracking record and marks them Sent.</description>
+        <name>Record_Sent_Letters</name>
+        <label>Record Sent Letters</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>LetterSentRecorder</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Get_Landowner_Tracking_Record</targetReference>
+        </connector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>contentVersionIds</name>
+            <value>
+                <elementReference>SelectedAttachmentIds</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>emailTrackingId</name>
+            <value>
+                <elementReference>Create_Email_Tracking_Record</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>LetterSentRecorder</nameSegment>
+        <offset>0</offset>
+    </actionCalls>
+    <actionCalls>
         <name>Send_Email_Action</name>
         <label>Send Email Action</label>
         <locationX>0</locationX>
@@ -95,6 +122,38 @@
         <nameSegment>emailSimple</nameSegment>
         <offset>0</offset>
         <versionString>2.0.1</versionString>
+    </actionCalls>
+    <actionCalls>
+        <description>SYEIA-2483: rechecks the selected letters immediately before sending.</description>
+        <name>Validate_Letters_Before_Send</name>
+        <label>Validate Letters Before Send</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>LetterSendValidator</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Is_Letter_Send_Blocked</targetReference>
+        </connector>
+        <faultConnector>
+            <isGoTo>true</isGoTo>
+            <targetReference>Add_Error_Log</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>caseId</name>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>contentVersionIds</name>
+            <value>
+                <elementReference>SelectedAttachmentIds</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>LetterSendValidator</nameSegment>
+        <offset>0</offset>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <apiVersion>65.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
@@ -738,6 +797,32 @@
             <stringValue>{&quot;location&quot;:&quot;top&quot;,&quot;type&quot;:&quot;simple&quot;}</stringValue>
         </value>
     </customProperties>
+    <decisions>
+        <description>SYEIA-2483</description>
+        <name>Is_Letter_Send_Blocked</name>
+        <label>Is Letter Send Blocked</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Send_Email_Action</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Can Be Sent</defaultConnectorLabel>
+        <rules>
+            <name>Letter_Send_Blocked</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Validate_Letters_Before_Send.isBlocked</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Letter_Send_Blocked_Screen</targetReference>
+            </connector>
+            <label>Letter Send Blocked</label>
+        </rules>
+    </decisions>
     <decisions>
         <name>Both_Recipients_Sent</name>
         <label>Both Recipients Sent?</label>
@@ -1538,7 +1623,7 @@ CTWR Letter Sent</description>
             <targetReference>Is_First_Attachment</targetReference>
         </nextValueConnector>
         <noMoreValuesConnector>
-            <targetReference>Send_Email_Action</targetReference>
+            <targetReference>Validate_Letters_Before_Send</targetReference>
         </noMoreValuesConnector>
     </loops>
     <loops>
@@ -1580,7 +1665,7 @@ CTWR Letter Sent</description>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <connector>
-            <targetReference>Get_Landowner_Tracking_Record</targetReference>
+            <targetReference>Record_Sent_Letters</targetReference>
         </connector>
         <faultConnector>
             <isGoTo>true</isGoTo>
@@ -2290,6 +2375,24 @@ CTWR Letter Sent</description>
         </inputAssignments>
         <object>Case__c</object>
     </recordUpdates>
+    <screens>
+        <description>SYEIA-2483</description>
+        <name>Letter_Send_Blocked_Screen</name>
+        <label>Letter Send Blocked Screen</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Letter_Send_Blocked_Display_Text</name>
+            <fieldText>&lt;p&gt;&lt;strong&gt;{!Validate_Letters_Before_Send.message}&lt;/strong&gt;&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <nextOrFinishButtonLabel>Close</nextOrFinishButtonLabel>
+        <showFooter>true</showFooter>
+        <showHeader>false</showHeader>
+    </screens>
     <screens>
         <name>Confirm</name>
         <label>Confirm</label>

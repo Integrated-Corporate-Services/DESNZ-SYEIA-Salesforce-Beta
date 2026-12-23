@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Letter templates whose unsent applicant letters are tracked and refreshed after an applicant reassignment (SYEIA-2483).</description>
+    <label>Letter Refresh Setting</label>
+    <pluralLabel>Letter Refresh Settings</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>
