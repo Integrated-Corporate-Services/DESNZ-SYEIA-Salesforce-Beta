@@ -6,6 +6,11 @@
     <columns>Case_Type__c</columns>
     <columns>Date_of_Application_Display__c</columns>
     <filterScope>Queue</filterScope>
+    <filters>
+        <field>Case_Type__c</field>
+        <operation>equals</operation>
+        <value>Section 37</value>
+    </filters>
     <label>New Cases</label>
     <queue>New_Cases</queue>
 </ListView>
