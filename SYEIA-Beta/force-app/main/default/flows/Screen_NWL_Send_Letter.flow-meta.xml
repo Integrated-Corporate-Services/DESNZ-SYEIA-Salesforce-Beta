@@ -17,11 +17,15 @@
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>recipientAddresses</name>
-            <value/>
+            <value>
+                <elementReference>collection_ToAddresses</elementReference>
+            </value>
         </inputParameters>
         <inputParameters>
             <name>ccAddresses</name>
-            <value/>
+            <value>
+                <elementReference>collection_CcAddresses</elementReference>
+            </value>
         </inputParameters>
         <inputParameters>
             <name>senderType</name>
