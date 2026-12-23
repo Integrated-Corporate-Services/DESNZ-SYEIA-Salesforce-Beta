@@ -361,10 +361,6 @@
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
-            <assignToReference>var_defaultCCAddress</assignToReference>
-            <operator>Assign</operator>
-        </assignmentItems>
-        <assignmentItems>
             <assignToReference>var_defaultToAddressValue</assignToReference>
             <operator>Assign</operator>
             <value>
