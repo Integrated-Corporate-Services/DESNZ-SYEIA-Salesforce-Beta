@@ -18,13 +18,13 @@
         <inputParameters>
             <name>recipientAddresses</name>
             <value>
-                <elementReference>collection_ToAddresses</elementReference>
+                <elementReference>to_address.value</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
             <name>ccAddresses</name>
             <value>
-                <elementReference>collection_CcAddresses</elementReference>
+                <elementReference>cc_address</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
