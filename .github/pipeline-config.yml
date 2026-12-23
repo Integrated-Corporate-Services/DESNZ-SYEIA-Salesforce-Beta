@@ -65,6 +65,7 @@ stages:
   feature-to-develop:
     target_branch: develop
     severity_threshold: "0"
+    test_level: RunRelevantTests
     environments:
       - name: QA
 
@@ -73,6 +74,7 @@ stages:
   develop-to-release:
     target_branch: "release/**"
     severity_threshold: "0"
+    test_level: RunRelevantTests
     environments:
       - name: UAT
 
