@@ -355,6 +355,26 @@
             <targetReference>Assign_Recipient_Name</targetReference>
         </connector>
     </assignments>
+    <assignments>
+        <name>Set_Represent_Email</name>
+        <label>Set Represent Email</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>var_defaultCCAddress</assignToReference>
+            <operator>Assign</operator>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>var_defaultToAddressValue</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Get_Case.Representative__r.Email__c</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Assign_Recipient_Name</targetReference>
+        </connector>
+    </assignments>
     <choices>
         <name>Applicant</name>
         <choiceIcon>
@@ -550,7 +570,7 @@
         <choiceText>NW08.CTWRletter-LO</choiceText>
         <dataType>String</dataType>
         <value>
-            <stringValue>NW08. CTWR letter - LO</stringValue>
+            <stringValue>NW08.CTWRletter-LO</stringValue>
         </value>
     </choices>
     <choices>
@@ -616,7 +636,7 @@
         <choiceText>NW11. Further representations exchange - Lo</choiceText>
         <dataType>String</dataType>
         <value>
-            <stringValue>NW11. Further representations exchange - LO</stringValue>
+            <stringValue>NW11. Further representations exchange - Lo</stringValue>
         </value>
     </choices>
     <choices>
@@ -1391,6 +1411,49 @@
                 <targetReference>Assign_LandOwner_email_address</targetReference>
             </connector>
             <label>Only LandLord Email address and Objector is Not LandOwner</label>
+        </rules>
+        <rules>
+            <name>Assign_Representative_Email_since_Land_load_email_is_null</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Case.Is_Objector_also_Landowner__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Yes</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Case.Objector__r.Email__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Case.Does_Objector_Have_Representative__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Yes</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Case.Representative__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Case.Representative__r.Email__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Set_Represent_Email</targetReference>
+            </connector>
+            <label>Assign Representative Email since Land load email is null</label>
         </rules>
     </decisions>
     <description>PDF Warning message.
