@@ -550,7 +550,7 @@
         <choiceText>NW08.CTWRletter-LO</choiceText>
         <dataType>String</dataType>
         <value>
-            <stringValue>NW08.CTWRletter-LO</stringValue>
+            <stringValue>NW08. CTWR letter - LO</stringValue>
         </value>
     </choices>
     <choices>
@@ -616,7 +616,7 @@
         <choiceText>NW11. Further representations exchange - Lo</choiceText>
         <dataType>String</dataType>
         <value>
-            <stringValue>NW11. Further representations exchange - Lo</stringValue>
+            <stringValue>NW11. Further representations exchange - LO</stringValue>
         </value>
     </choices>
     <choices>
