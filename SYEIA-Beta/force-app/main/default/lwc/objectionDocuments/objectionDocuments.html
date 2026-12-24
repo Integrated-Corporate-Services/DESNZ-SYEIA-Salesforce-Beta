@@ -1,0 +1,45 @@
+<template>
+    <div class="documents">
+        <div class="documents__header">
+            <h2 class="documents__title" data-id="title">Documents ({count})</h2>
+            <div class="documents__actions">
+                <lightning-button
+                    label="Download all"
+                    onclick={handleDownloadAll}
+                    disabled={isDownloadAllDisabled}
+                    class="slds-m-right_small"
+                    data-id="download-all"
+                ></lightning-button>
+                <lightning-file-upload
+                    label="Upload document"
+                    variant="label-hidden"
+                    record-id={recordId}
+                    multiple
+                    onuploadfinished={handleUploadFinished}
+                    data-id="upload"
+                ></lightning-file-upload>
+            </div>
+        </div>
+
+        <template lwc:if={errorMessage}>
+            <p class="documents__error" role="alert" data-id="error">{errorMessage}</p>
+        </template>
+
+        <template lwc:if={hasRows}>
+            <div class="documents__table">
+                <lightning-datatable
+                    key-field="id"
+                    data={rows}
+                    columns={columns}
+                    hide-checkbox-column
+                    data-id="table"
+                ></lightning-datatable>
+            </div>
+        </template>
+        <template lwc:elseif={isEmpty}>
+            <p class="documents__empty" data-id="empty">
+                No documents have been added to this objection. Use Upload Files to add one.
+            </p>
+        </template>
+    </div>
+</template>

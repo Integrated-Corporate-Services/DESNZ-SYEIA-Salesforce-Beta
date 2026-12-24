@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>65.0</apiVersion>
+    <isExposed>false</isExposed>
+    <masterLabel>New Objection</masterLabel>
+    <description>The New objection modal: adds an objection to a case, with the objector&apos;s supporting documents. Opened over the case page from the Objections tab (caseObjections).</description>
+</LightningComponentBundle>

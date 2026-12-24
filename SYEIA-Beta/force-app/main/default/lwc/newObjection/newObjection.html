@@ -1,0 +1,128 @@
+<template>
+    <lightning-modal-header label="New objection"></lightning-modal-header>
+
+    <lightning-modal-body>
+        <div class="content">
+            <template lwc:if={isSaving}>
+                <lightning-spinner alternative-text="Saving objection" size="small"></lightning-spinner>
+            </template>
+
+            <template lwc:if={bannerMessage}>
+                <p class="error-banner slds-m-bottom_medium" role="alert" data-id="banner">{bannerMessage}</p>
+            </template>
+
+            <div class="field">
+                <lightning-input
+                    label="Name"
+                    value={contactName}
+                    onchange={handleContactNameChange}
+                    data-id="contact-name"
+                ></lightning-input>
+            </div>
+
+            <div class="field">
+                <lightning-input
+                    type="email"
+                    label="Email (Preferred)"
+                    value={email}
+                    onchange={handleEmailChange}
+                    data-id="email"
+                ></lightning-input>
+            </div>
+
+            <div class="field">
+                <lightning-input
+                    label="Address"
+                    value={address}
+                    onchange={handleAddressChange}
+                    data-id="address"
+                ></lightning-input>
+            </div>
+
+            <div class="field">
+                <lightning-combobox
+                    label="Objector type"
+                    options={objectorTypeOptions}
+                    value={objectorType}
+                    onchange={handleObjectorTypeChange}
+                    data-id="objector-type"
+                ></lightning-combobox>
+            </div>
+
+            <div class="field">
+                <lightning-input
+                    label="Objector name (person or organisation)"
+                    value={objectorName}
+                    onchange={handleObjectorNameChange}
+                    data-id="objector-name"
+                ></lightning-input>
+            </div>
+
+            <div class="field">
+                <lightning-textarea
+                    label="Objection summary"
+                    value={objectionSummary}
+                    onchange={handleObjectionSummaryChange}
+                    data-id="objection-summary"
+                ></lightning-textarea>
+            </div>
+
+            <div class="field">
+                <lightning-input
+                    type="file"
+                    label="Supporting documents"
+                    multiple
+                    accept={acceptedFormats}
+                    onchange={handleFilesChange}
+                    data-id="files"
+                ></lightning-input>
+                <template lwc:if={hasFiles}>
+                    <ul class="file-list" data-id="file-list">
+                        <template for:each={selectedFiles} for:item="file">
+                            <li key={file.key} class="file-list__item">{file.description}</li>
+                        </template>
+                    </ul>
+                </template>
+            </div>
+
+            <div class="field">
+                <lightning-input
+                    type="date"
+                    date-style="medium"
+                    label="Date submitted"
+                    value={dateSubmitted}
+                    onchange={handleDateSubmittedChange}
+                    data-id="date-submitted"
+                ></lightning-input>
+            </div>
+
+            <div class="field">
+                <lightning-combobox
+                    label="Source"
+                    placeholder="Select an option"
+                    options={sourceOptions}
+                    value={source}
+                    onchange={handleSourceChange}
+                    data-id="source"
+                ></lightning-combobox>
+            </div>
+        </div>
+    </lightning-modal-body>
+
+    <lightning-modal-footer>
+        <lightning-button
+            label="Cancel"
+            onclick={handleCancel}
+            disabled={isSaving}
+            class="slds-m-right_x-small"
+            data-id="cancel"
+        ></lightning-button>
+        <lightning-button
+            variant="brand"
+            label="Save"
+            onclick={handleSave}
+            disabled={isSaving}
+            data-id="save"
+        ></lightning-button>
+    </lightning-modal-footer>
+</template>
