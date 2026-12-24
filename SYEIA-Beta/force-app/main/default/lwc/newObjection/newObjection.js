@@ -1,5 +1,4 @@
 import { LightningElement, api } from 'lwc';
-import { CloseActionScreenEvent } from 'lightning/actions';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import createObjection from '@salesforce/apex/ObjectionController.createObjection';
@@ -23,6 +22,7 @@ export const MESSAGES = {
     dateMissing: 'Enter the date the objection was submitted',
     sourceMissing: 'Select how the objection reached us',
     unreadableFile: 'One of those files could not be read. Remove it and try again.',
+    noCase: 'Open New objection from the Objections list on a case.',
     success: 'Objection added'
 };
 
@@ -42,8 +42,9 @@ function reduceError(error) {
     return error.body?.message || error.message || 'Something went wrong. Try again.';
 }
 
-function formatSize(bytes) {
-    if (bytes >= 1024 * 1024) {
+// The design shows sizes as "0.6 MB"
+export function formatSize(bytes) {
+    if (bytes >= 100 * 1024) {
         return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -63,13 +64,19 @@ function readAsBase64(file) {
     });
 }
 
+/**
+ * The New objection modal. Opened by the newObjectionOverride Aura component,
+ * which replaces the Objection New button and passes in the case. It renders
+ * its own modal, and fires "close" (with the new objection's Id after a save)
+ * for the wrapper to take the user back to the case.
+ */
 export default class NewObjection extends LightningElement {
     @api recordId;
 
     contactName = '';
     email = '';
     address = '';
-    objectorType = '';
+    objectorType = 'Myself';
     objectorName = '';
     objectionSummary = '';
     dateSubmitted = '';
@@ -83,14 +90,20 @@ export default class NewObjection extends LightningElement {
     sourceOptions = SOURCES;
     acceptedFormats = '.pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,.gif,.tif,.tiff,.msg,.eml,.txt,.csv,.xls,.xlsx';
 
+    connectedCallback() {
+        if (!this.recordId) {
+            this.bannerMessage = MESSAGES.noCase;
+        }
+    }
+
     get hasFiles() {
         return this.files.length > 0;
     }
 
     get selectedFiles() {
-        return this.files.map((file) => ({
-            name: file.name,
-            description: `${file.name}: ${formatSize(file.size)}`
+        return this.files.map((file, index) => ({
+            key: `${index}-${file.name}`,
+            description: `${file.name}: ${formatSize(file.size)}: uploaded`
         }));
     }
 
@@ -150,6 +163,7 @@ export default class NewObjection extends LightningElement {
         }
     }
 
+    // The design shows no required markers, so the checks run on Save instead
     validate() {
         const checks = [
             ['contact-name', (this.contactName || '').trim() === '', MESSAGES.nameMissing],
@@ -169,6 +183,10 @@ export default class NewObjection extends LightningElement {
 
     async handleSave() {
         if (this.isSaving) {
+            return;
+        }
+        if (!this.recordId) {
+            this.bannerMessage = MESSAGES.noCase;
             return;
         }
         if (!this.validate()) {
@@ -191,7 +209,7 @@ export default class NewObjection extends LightningElement {
                 uploaded.push({ name: file.name, base64 });
             }
 
-            await createObjection({
+            const objectionId = await createObjection({
                 caseId: this.recordId,
                 input: {
                     contactName: this.contactName.trim(),
@@ -208,7 +226,7 @@ export default class NewObjection extends LightningElement {
 
             this.dispatchEvent(new ShowToastEvent({ title: MESSAGES.success, variant: 'success' }));
             notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-            this.closeAction();
+            this.close(objectionId);
         } catch (error) {
             this.bannerMessage = error instanceof DOMException ? MESSAGES.unreadableFile : reduceError(error);
         } finally {
@@ -217,10 +235,10 @@ export default class NewObjection extends LightningElement {
     }
 
     handleCancel() {
-        this.closeAction();
+        this.close(null);
     }
 
-    closeAction() {
-        this.dispatchEvent(new CloseActionScreenEvent());
+    close(objectionId) {
+        this.dispatchEvent(new CustomEvent('close', { detail: { objectionId } }));
     }
 }

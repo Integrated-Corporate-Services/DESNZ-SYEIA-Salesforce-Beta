@@ -137,9 +137,6 @@
                         <valueListItems>
                             <value>Case__c.Send_S37_Letter</value>
                         </valueListItems>
-                        <valueListItems>
-                            <value>Case__c.New_Objection</value>
-                        </valueListItems>
                     </valueList>
                 </componentInstanceProperties>
                 <componentInstanceProperties>

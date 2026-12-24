@@ -1,3 +1,17 @@
+/* Spacing between fields, as in the design */
+.field {
+    margin-bottom: 1rem;
+}
+
+.field:last-child {
+    margin-bottom: 0;
+}
+
+/* Keeps the saving spinner inside the form */
+.content {
+    position: relative;
+}
+
 .error-banner {
     color: #ba0517;
     font-weight: 700;
@@ -8,6 +22,19 @@
 }
 
 .file-list__item {
-    color: #5c5c5c;
+    color: #2e2e2e;
     font-size: 0.8125rem;
+}
+
+/* The design has a white round close button with a blue cross */
+.close-button {
+    background-color: #ffffff;
+    border-radius: 50%;
+    width: 2rem;
+    height: 2rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.16);
+}
+
+.close-button__icon {
+    --slds-c-icon-color-foreground-default: #0176d3;
 }

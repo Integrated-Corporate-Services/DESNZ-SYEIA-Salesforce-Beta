@@ -90,8 +90,11 @@
     </actionOverrides>
     <actionOverrides>
         <actionName>New</actionName>
+        <comment>Opens the New objection modal, with every field and the file upload, in place of the standard create form.</comment>
+        <content>newObjectionOverride</content>
         <formFactor>Large</formFactor>
-        <type>Default</type>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>LightningComponent</type>
     </actionOverrides>
     <actionOverrides>
         <actionName>New</actionName>
