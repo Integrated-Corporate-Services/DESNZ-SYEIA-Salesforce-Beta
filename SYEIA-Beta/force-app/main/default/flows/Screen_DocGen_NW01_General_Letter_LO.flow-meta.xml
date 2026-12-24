@@ -598,7 +598,7 @@ TEXT(YEAR({!Selected_Date_of_Letter}))</expression>
         <dataType>String</dataType>
         <expression>&apos;{&apos; &amp;
 &apos;&quot;DESNZ_Reference&quot;: &quot;&apos; &amp; {!Get_Case_Using_recordId.Name} &amp; &apos;&quot;, &apos; &amp;
-&apos;&quot;OwnerOrOccuppier_Reference&quot;: &quot;&apos; &amp; {!formula_Applicant_Reference} &amp; &apos;&quot;, &apos; &amp;
+&apos;&quot;OwnerOrOccuppier_Reference&quot;: &quot;&quot;, &apos; &amp;
 &apos;&quot;LO_Name&quot;: &quot;&apos; &amp; {!PartyRecord.Name} &amp; &apos;&quot;, &apos; &amp;
 &apos;&quot;LO_Address_Line1&quot;: &quot;&apos; &amp; {!AddressRecord.Address_Line1__c} &amp; &apos;&quot;, &apos; &amp;
 &apos;&quot;LO_Address_Line2&quot;: &quot;&apos; &amp; {!AddressRecord.Address_Line_2__c} &amp; &apos;&quot;, &apos; &amp;
