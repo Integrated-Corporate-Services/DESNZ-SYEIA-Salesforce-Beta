@@ -1,0 +1,13 @@
+.error-banner {
+    color: #ba0517;
+    font-weight: 700;
+}
+
+.file-list {
+    margin-top: 0.5rem;
+}
+
+.file-list__item {
+    color: #5c5c5c;
+    font-size: 0.8125rem;
+}

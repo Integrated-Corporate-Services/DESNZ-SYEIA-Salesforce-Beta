@@ -632,9 +632,6 @@
                         <valueListItems>
                             <value>New</value>
                         </valueListItems>
-                        <valueListItems>
-                            <value>Case__c.New_Objection</value>
-                        </valueListItems>
                     </valueList>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
