@@ -342,30 +342,6 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Newspaper_First_Published_Date__c</fieldItem>
-                <identifier>RecordNewspaper_First_Published_Date_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
-                <fieldItem>Record.Site_Notice_Date__c</fieldItem>
-                <identifier>RecordSite_Notice_Date_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <name>Facet-33a44573-f4db-4c13-859d-22adb78fb190</name>
-        <type>Facet</type>
-    </flexiPageRegions>
-    <flexiPageRegions>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
                 <fieldItem>Record.Newspaper_Second_Published_Date__c</fieldItem>
                 <identifier>RecordNewspaper_Second_Published_Date_cField</identifier>
             </fieldInstance>
@@ -378,6 +354,30 @@
                 </fieldInstanceProperties>
                 <fieldItem>Record.Statement_of_Service_Date__c</fieldItem>
                 <identifier>RecordStatement_of_Service_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <name>Facet-33a44573-f4db-4c13-859d-22adb78fb190</name>
+        <type>Facet</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Newspaper_First_Published_Date__c</fieldItem>
+                <identifier>RecordNewspaper_First_Published_Date_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Site_Notice_Date__c</fieldItem>
+                <identifier>RecordSite_Notice_Date_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-e334298f-b95e-4ce4-8be7-0e85260ea6af</name>
@@ -460,66 +460,6 @@
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
                 <identifier>flexipage_fieldSection</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentInstanceProperties>
-                    <name>actionNames</name>
-                    <valueList>
-                        <valueListItems>
-                            <value>New</value>
-                        </valueListItems>
-                    </valueList>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>adminFilters</name>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>maxRecordsToDisplay</name>
-                    <value>10</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>parentFieldApiName</name>
-                    <value>Case__c.Id</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListApiName</name>
-                    <value>CPO_Inspection_Locations__r</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListDisplayType</name>
-                    <value>ADVGRID</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListFieldAliases</name>
-                    <valueList>
-                        <valueListItems>
-                            <value>Inspection_Address__c</value>
-                        </valueListItems>
-                        <valueListItems>
-                            <value>Available_From__c</value>
-                        </valueListItems>
-                    </valueList>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>relatedListLabel</name>
-                    <value>Inspection Addresses</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>showActionBar</name>
-                    <value>true</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>sortFieldAlias</name>
-                    <value>Display_Order__c</value>
-                </componentInstanceProperties>
-                <componentInstanceProperties>
-                    <name>sortFieldOrder</name>
-                    <value>Default</value>
-                </componentInstanceProperties>
-                <componentName>lst:dynamicRelatedList</componentName>
-                <identifier>lst_dynamicRelatedListInspectionAddresses</identifier>
             </componentInstance>
         </itemInstances>
         <name>detailTabContent</name>
@@ -691,6 +631,9 @@
                     <valueList>
                         <valueListItems>
                             <value>New</value>
+                        </valueListItems>
+                        <valueListItems>
+                            <value>Case__c.New_Objection</value>
                         </valueListItems>
                     </valueList>
                 </componentInstanceProperties>
