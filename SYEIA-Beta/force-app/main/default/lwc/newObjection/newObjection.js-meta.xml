@@ -3,5 +3,5 @@
     <apiVersion>65.0</apiVersion>
     <isExposed>false</isExposed>
     <masterLabel>New Objection</masterLabel>
-    <description>The New objection modal: adds an objection to a case, with the objector&apos;s supporting documents. Opened by the newObjectionOverride Aura component, which replaces the Objection New button.</description>
+    <description>The New objection modal: adds an objection to a case, with the objector&apos;s supporting documents. Opened over the case page from the Objections tab (caseObjections).</description>
 </LightningComponentBundle>

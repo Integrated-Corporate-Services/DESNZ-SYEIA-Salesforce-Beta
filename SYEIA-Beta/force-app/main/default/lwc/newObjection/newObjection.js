@@ -1,5 +1,5 @@
-import { LightningElement, api } from 'lwc';
-import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import { api } from 'lwc';
+import LightningModal from 'lightning/modal';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 import createObjection from '@salesforce/apex/ObjectionController.createObjection';
 
@@ -22,8 +22,7 @@ export const MESSAGES = {
     dateMissing: 'Enter the date the objection was submitted',
     sourceMissing: 'Select how the objection reached us',
     unreadableFile: 'One of those files could not be read. Remove it and try again.',
-    noCase: 'Open New objection from the Objections list on a case.',
-    success: 'Objection added'
+    noCase: 'Open New objection from the Objections tab on a case.'
 };
 
 // Base64 inflates the bytes by about a third, and Apex has to hold the lot in
@@ -65,12 +64,11 @@ function readAsBase64(file) {
 }
 
 /**
- * The New objection modal. Opened by the newObjectionOverride Aura component,
- * which replaces the Objection New button and passes in the case. It renders
- * its own modal, and fires "close" (with the new objection's Id after a save)
- * for the wrapper to take the user back to the case.
+ * The New objection modal, opened over the case page by the New objection
+ * button on the Objections tab (caseObjections). Resolves with the new
+ * objection's Id after a save, or nothing if the user cancels.
  */
-export default class NewObjection extends LightningElement {
+export default class NewObjection extends LightningModal {
     @api recordId;
 
     contactName = '';
@@ -200,6 +198,7 @@ export default class NewObjection extends LightningElement {
         }
 
         this.isSaving = true;
+        this.disableClose = true;
         this.bannerMessage = undefined;
         try {
             const uploaded = [];
@@ -224,21 +223,18 @@ export default class NewObjection extends LightningElement {
                 files: uploaded
             });
 
-            this.dispatchEvent(new ShowToastEvent({ title: MESSAGES.success, variant: 'success' }));
             notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-            this.close(objectionId);
+            this.disableClose = false;
+            this.close({ objectionId });
         } catch (error) {
             this.bannerMessage = error instanceof DOMException ? MESSAGES.unreadableFile : reduceError(error);
         } finally {
             this.isSaving = false;
+            this.disableClose = false;
         }
     }
 
     handleCancel() {
-        this.close(null);
-    }
-
-    close(objectionId) {
-        this.dispatchEvent(new CustomEvent('close', { detail: { objectionId } }));
+        this.close();
     }
 }

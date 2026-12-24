@@ -63,6 +63,32 @@ public with sharing class ObjectionController {
     public class ObjectionException extends Exception {
     }
 
+    /**
+     * Feeds the Objections tab on a case: every objection, live and withdrawn,
+     * oldest first. Runs in user mode so the list only shows what the user is
+     * allowed to see.
+     */
+    @AuraEnabled(cacheable=true)
+    public static List<Objection__c> getObjections(Id caseId) {
+        try {
+            return [
+                SELECT Id, Name, Contact_Name__c, Date_Submitted__c, Source__c, Status__c
+                FROM Objection__c
+                WHERE Case__c = :caseId
+                WITH USER_MODE
+                ORDER BY Date_Submitted__c ASC NULLS LAST, Name ASC
+                LIMIT 1000
+            ];
+        } catch (Exception e) {
+            // Cacheable methods cannot save logs, so only debug here
+            System.debug(
+                LoggingLevel.ERROR,
+                'ObjectionController.getObjections failed: ' + e.getTypeName() + ': ' + e.getMessage()
+            );
+            throw toAuraException(UNEXPECTED_ERROR);
+        }
+    }
+
     @AuraEnabled
     public static Id createObjection(Id caseId, ObjectionInput input, List<UploadedFile> files) {
         try {

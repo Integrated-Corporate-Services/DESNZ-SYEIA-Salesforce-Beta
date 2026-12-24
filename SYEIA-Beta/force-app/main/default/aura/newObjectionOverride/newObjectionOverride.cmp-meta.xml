@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<AuraDefinitionBundle xmlns="http://soap.sforce.com/2006/04/metadata">
-    <apiVersion>65.0</apiVersion>
-    <description>Override for the Objection New button. Opens the New objection modal in the context of the case it was launched from.</description>
-</AuraDefinitionBundle>

@@ -246,6 +246,33 @@ private class ObjectionControllerTest {
         Assert.isNotNull(objectionId, 'A case worker holding the case permission sets should be able to add one');
     }
 
+    @IsTest
+    static void listsTheCaseObjectionsOldestFirst() {
+        Case__c cpoCase = getCase();
+        insert new List<Objection__c>{
+            new Objection__c(Case__c = cpoCase.Id, Contact_Name__c = 'Later', Date_Submitted__c = Date.newInstance(2026, 11, 8), Source__c = 'Email', Status__c = 'Live'),
+            new Objection__c(Case__c = cpoCase.Id, Contact_Name__c = 'Earlier', Date_Submitted__c = Date.newInstance(2026, 10, 7), Source__c = 'Letter', Status__c = 'Withdrawn')
+        };
+
+        Test.startTest();
+        List<Objection__c> rows = ObjectionController.getObjections(cpoCase.Id);
+        Test.stopTest();
+
+        Assert.areEqual(2, rows.size(), 'Live and withdrawn objections should both be listed');
+        Assert.areEqual('Earlier', rows[0].Contact_Name__c, 'The oldest objection should come first');
+        Assert.areEqual('Withdrawn', rows[0].Status__c, 'Withdrawn objections should keep their status');
+        Assert.isNotNull(rows[0].Name, 'The reference should be returned for the link');
+    }
+
+    @IsTest
+    static void listsNothingForACaseWithNoObjections() {
+        Test.startTest();
+        List<Objection__c> rows = ObjectionController.getObjections(getCase().Id);
+        Test.stopTest();
+
+        Assert.areEqual(0, rows.size(), 'A case with no objections should give an empty list');
+    }
+
     /** Runs the controller and returns the message the browser would be shown. */
     private static String messageFrom(
         Id caseId,

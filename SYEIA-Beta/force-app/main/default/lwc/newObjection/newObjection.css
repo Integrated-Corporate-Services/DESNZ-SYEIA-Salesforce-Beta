@@ -25,16 +25,3 @@
     color: #2e2e2e;
     font-size: 0.8125rem;
 }
-
-/* The design has a white round close button with a blue cross */
-.close-button {
-    background-color: #ffffff;
-    border-radius: 50%;
-    width: 2rem;
-    height: 2rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.16);
-}
-
-.close-button__icon {
-    --slds-c-icon-color-foreground-default: #0176d3;
-}
