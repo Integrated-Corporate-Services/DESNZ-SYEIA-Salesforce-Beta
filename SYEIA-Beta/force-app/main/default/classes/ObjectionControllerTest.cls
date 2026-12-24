@@ -247,6 +247,209 @@ private class ObjectionControllerTest {
     }
 
     @IsTest
+    static void refusesAnObjectionMissingAnyMandatoryField() {
+        Case__c cpoCase = getCase();
+        // SYEIA-2968: every field is mandatory; each blank one gets its own message
+        Map<String, String> expected = new Map<String, String>{
+            'email' => ObjectionController.EMAIL_REQUIRED,
+            'address' => ObjectionController.ADDRESS_REQUIRED,
+            'objectorType' => ObjectionController.OBJECTOR_TYPE_REQUIRED,
+            'objectorName' => ObjectionController.OBJECTOR_NAME_REQUIRED,
+            'objectionSummary' => ObjectionController.SUMMARY_REQUIRED,
+            'source' => ObjectionController.SOURCE_REQUIRED
+        };
+
+        Test.startTest();
+        for (String field : expected.keySet()) {
+            ObjectionController.ObjectionInput details = input();
+            switch on field {
+                when 'email' {
+                    details.email = ' ';
+                }
+                when 'address' {
+                    details.address = null;
+                }
+                when 'objectorType' {
+                    details.objectorType = '';
+                }
+                when 'objectorName' {
+                    details.objectorName = null;
+                }
+                when 'objectionSummary' {
+                    details.objectionSummary = '  ';
+                }
+                when 'source' {
+                    details.source = null;
+                }
+            }
+            Assert.areEqual(
+                expected.get(field),
+                messageFrom(cpoCase.Id, details, null),
+                'A blank ' + field + ' should be reported to the user'
+            );
+        }
+        Test.stopTest();
+
+        Assert.areEqual(0, [SELECT COUNT() FROM Objection__c], 'Nothing incomplete should be saved');
+    }
+
+    private static ObjectionController.WithdrawalInput withdrawal() {
+        ObjectionController.WithdrawalInput w = new ObjectionController.WithdrawalInput();
+        w.withdraw = 'Yes';
+        w.reason = 'The applicant has agreed to reroute the access track.';
+        w.dateSubmitted = String.valueOf(Date.today());
+        w.source = 'Letter';
+        return w;
+    }
+
+    private static String withdrawalMessage(Id objectionId, ObjectionController.WithdrawalInput w) {
+        try {
+            ObjectionController.recordWithdrawal(objectionId, w);
+            return null;
+        } catch (AuraHandledException e) {
+            return e.getMessage();
+        }
+    }
+
+    @IsTest
+    static void recordsAWithdrawal() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+
+        Test.startTest();
+        Boolean saved = ObjectionController.recordWithdrawal(objectionId, withdrawal());
+        Test.stopTest();
+
+        Objection__c objection = [
+            SELECT Status__c, Withdrawn__c, Withdrawal_Reason__c, Withdrawal_Date_Submitted__c, Withdrawal_Source__c
+            FROM Objection__c
+            WHERE Id = :objectionId
+        ];
+        Assert.isTrue(saved, 'A Yes should report the withdrawal as saved');
+        Assert.areEqual('Withdrawn', objection.Status__c, 'The status should move to Withdrawn');
+        Assert.areEqual('Yes', objection.Withdrawn__c, 'The withdrawal indicator should be Yes');
+        Assert.areEqual(
+            'The applicant has agreed to reroute the access track.',
+            objection.Withdrawal_Reason__c,
+            'The reason should be kept'
+        );
+        Assert.areEqual(Date.today(), objection.Withdrawal_Date_Submitted__c, 'The withdrawal date should be kept');
+        Assert.areEqual('Letter', objection.Withdrawal_Source__c, 'The withdrawal source should be kept');
+    }
+
+    @IsTest
+    static void recordsAWithdrawalWithNoReason() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+        ObjectionController.WithdrawalInput w = withdrawal();
+        w.reason = '   ';
+
+        Test.startTest();
+        ObjectionController.recordWithdrawal(objectionId, w);
+        Test.stopTest();
+
+        Objection__c objection = [SELECT Status__c, Withdrawal_Reason__c FROM Objection__c WHERE Id = :objectionId];
+        Assert.areEqual('Withdrawn', objection.Status__c, 'The reason is optional');
+        Assert.isNull(objection.Withdrawal_Reason__c, 'A blank reason should be stored as blank');
+    }
+
+    @IsTest
+    static void changesNothingWhenTheAnswerIsNo() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+        ObjectionController.WithdrawalInput w = withdrawal();
+        w.withdraw = 'No';
+        w.dateSubmitted = null;
+
+        Test.startTest();
+        Boolean saved = ObjectionController.recordWithdrawal(objectionId, w);
+        Test.stopTest();
+
+        Objection__c objection = [SELECT Status__c, Withdrawn__c FROM Objection__c WHERE Id = :objectionId];
+        Assert.isFalse(saved, 'A No should not be reported as a withdrawal');
+        Assert.areEqual('Live', objection.Status__c, 'A No should leave the objection Live');
+        Assert.isNull(objection.Withdrawn__c, 'A No should not record a withdrawal');
+    }
+
+    @IsTest
+    static void refusesAWithdrawalWithMissingOrBadDetails() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+
+        ObjectionController.WithdrawalInput noAnswer = withdrawal();
+        noAnswer.withdraw = null;
+        ObjectionController.WithdrawalInput noDate = withdrawal();
+        noDate.dateSubmitted = '';
+        ObjectionController.WithdrawalInput futureDate = withdrawal();
+        futureDate.dateSubmitted = String.valueOf(Date.today().addDays(1));
+        ObjectionController.WithdrawalInput noSource = withdrawal();
+        noSource.source = null;
+
+        Test.startTest();
+        Assert.areEqual(ObjectionController.WITHDRAW_REQUIRED, withdrawalMessage(objectionId, noAnswer), 'The Yes/No answer is required');
+        Assert.areEqual(ObjectionController.WITHDRAWAL_DATE_REQUIRED, withdrawalMessage(objectionId, noDate), 'The date is required when withdrawing');
+        Assert.areEqual(ObjectionController.WITHDRAWAL_DATE_FUTURE, withdrawalMessage(objectionId, futureDate), 'The date cannot be in the future');
+        Assert.areEqual(ObjectionController.WITHDRAWAL_SOURCE_REQUIRED, withdrawalMessage(objectionId, noSource), 'The source is required when withdrawing');
+        Test.stopTest();
+
+        Assert.areEqual('Live', [SELECT Status__c FROM Objection__c WHERE Id = :objectionId].Status__c, 'Nothing should be saved');
+    }
+
+    @IsTest
+    static void refusesToWithdrawTwice() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+        ObjectionController.recordWithdrawal(objectionId, withdrawal());
+
+        Test.startTest();
+        String message = withdrawalMessage(objectionId, withdrawal());
+        Test.stopTest();
+
+        Assert.areEqual(ObjectionController.ALREADY_WITHDRAWN, message, 'An objection can only be withdrawn once');
+    }
+
+    @IsTest
+    static void theRecordRefusesAFutureWithdrawalDateFromAnyRoute() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+        Objection__c objection = new Objection__c(
+            Id = objectionId,
+            Withdrawal_Date_Submitted__c = Date.today().addDays(3)
+        );
+
+        Test.startTest();
+        Database.SaveResult result = Database.update(objection, false);
+        Test.stopTest();
+
+        Assert.isFalse(result.isSuccess(), 'The validation rule should stop a future withdrawal date');
+    }
+
+    @IsTest
+    static void listsTheObjectionDocuments() {
+        Case__c cpoCase = getCase();
+        Id objectionId = ObjectionController.createObjection(
+            cpoCase.Id,
+            input(),
+            new List<ObjectionController.UploadedFile>{ file('ridge-lane-photos.pdf', 'photo bytes') }
+        );
+
+        Test.startTest();
+        List<ObjectionController.ObjectionDocument> documents = ObjectionController.getDocuments(objectionId);
+        Test.stopTest();
+
+        Assert.areEqual(1, documents.size(), 'The uploaded file should be listed');
+        Assert.areEqual('ridge-lane-photos.pdf', documents[0].title, 'The file name should be shown');
+        Assert.areEqual('PDF', documents[0].fileType, 'The file type should come from its extension');
+        Assert.isNotNull(documents[0].dateAdded, 'The date added should be shown');
+        Assert.isNotNull(documents[0].documentId, 'The document Id is needed to download it');
+    }
+
+    @IsTest
+    static void listsNoDocumentsForAnObjectionWithoutAny() {
+        Id objectionId = ObjectionController.createObjection(getCase().Id, input(), null);
+
+        Test.startTest();
+        List<ObjectionController.ObjectionDocument> documents = ObjectionController.getDocuments(objectionId);
+        Test.stopTest();
+
+        Assert.areEqual(0, documents.size(), 'An objection with no files should give an empty list');
+    }
+
+    @IsTest
     static void listsTheCaseObjectionsOldestFirst() {
         Case__c cpoCase = getCase();
         insert new List<Objection__c>{

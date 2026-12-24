@@ -9,16 +9,23 @@ export const OBJECTOR_TYPES = [
     { label: 'A person, group or organisation I represent', value: 'A person, group or organisation I represent' }
 ];
 
+// Objections added by hand arrive by letter or email; online ones come in
+// through the service itself. Letter is the default (SYEIA-2968).
 export const SOURCES = [
-    { label: 'Online form', value: 'Online form' },
     { label: 'Letter', value: 'Letter' },
     { label: 'Email', value: 'Email' }
 ];
+export const DEFAULT_SOURCE = 'Letter';
+export const MYSELF = 'Myself';
 
 export const MESSAGES = {
     completeEveryField: 'You must complete every required field before you can save.',
     nameMissing: 'Enter the name of the person who sent the objection in',
+    emailMissing: 'Enter their email address',
+    addressMissing: 'Enter their address',
     objectorTypeMissing: 'Select the objector type',
+    objectorNameMissing: 'Enter the name of the person or organisation objecting',
+    summaryMissing: 'Enter a summary of the objection',
     dateMissing: 'Enter the date the objection was submitted',
     sourceMissing: 'Select how the objection reached us',
     unreadableFile: 'One of those files could not be read. Remove it and try again.',
@@ -78,7 +85,7 @@ export default class NewObjection extends LightningModal {
     objectorName = '';
     objectionSummary = '';
     dateSubmitted = '';
-    source = '';
+    source = DEFAULT_SOURCE;
 
     files = [];
     isSaving = false;
@@ -105,30 +112,41 @@ export default class NewObjection extends LightningModal {
         }));
     }
 
+    // When the objector is objecting for themselves, their name is the objector name
     handleContactNameChange(event) {
         this.contactName = event.detail.value;
         this.clearFieldError(event.target);
+        if (this.objectorType === MYSELF) {
+            this.objectorName = this.contactName;
+        }
     }
 
     handleEmailChange(event) {
         this.email = event.detail.value;
+        this.clearFieldError(event.target);
     }
 
     handleAddressChange(event) {
         this.address = event.detail.value;
+        this.clearFieldError(event.target);
     }
 
     handleObjectorTypeChange(event) {
         this.objectorType = event.detail.value;
         this.clearFieldError(event.target);
+        if (this.objectorType === MYSELF) {
+            this.objectorName = this.contactName;
+        }
     }
 
     handleObjectorNameChange(event) {
         this.objectorName = event.detail.value;
+        this.clearFieldError(event.target);
     }
 
     handleObjectionSummaryChange(event) {
         this.objectionSummary = event.detail.value;
+        this.clearFieldError(event.target);
     }
 
     handleDateSubmittedChange(event) {
@@ -153,26 +171,29 @@ export default class NewObjection extends LightningModal {
         }
     }
 
-    setFieldError(selector, message) {
-        const input = this.template.querySelector(`[data-id="${selector}"]`);
-        if (input && typeof input.setCustomValidity === 'function') {
-            input.setCustomValidity(message);
-            input.reportValidity();
-        }
-    }
-
-    // The design shows no required markers, so the checks run on Save instead
+    // Every field is mandatory (SYEIA-2968). The design shows no required
+    // markers, so the checks run on Save instead.
     validate() {
         const checks = [
-            ['contact-name', (this.contactName || '').trim() === '', MESSAGES.nameMissing],
-            ['objector-type', !this.objectorType, MESSAGES.objectorTypeMissing],
-            ['date-submitted', !this.dateSubmitted, MESSAGES.dateMissing],
-            ['source', !this.source, MESSAGES.sourceMissing]
+            ['contact-name', this.contactName, MESSAGES.nameMissing],
+            ['email', this.email, MESSAGES.emailMissing],
+            ['address', this.address, MESSAGES.addressMissing],
+            ['objector-type', this.objectorType, MESSAGES.objectorTypeMissing],
+            ['objector-name', this.objectorName, MESSAGES.objectorNameMissing],
+            ['objection-summary', this.objectionSummary, MESSAGES.summaryMissing],
+            ['date-submitted', this.dateSubmitted, MESSAGES.dateMissing],
+            ['source', this.source, MESSAGES.sourceMissing]
         ];
         let valid = true;
-        checks.forEach(([selector, isMissing, message]) => {
-            this.setFieldError(selector, isMissing ? message : '');
-            if (isMissing) {
+        checks.forEach(([selector, value, message]) => {
+            const input = this.template.querySelector(`[data-id="${selector}"]`);
+            if (!input) {
+                return;
+            }
+            const missing = (value || '').toString().trim() === '';
+            input.setCustomValidity(missing ? message : '');
+            // reportValidity also catches a badly formed email address
+            if (!input.reportValidity()) {
                 valid = false;
             }
         });
@@ -212,11 +233,11 @@ export default class NewObjection extends LightningModal {
                 caseId: this.recordId,
                 input: {
                     contactName: this.contactName.trim(),
-                    email: this.email,
-                    address: this.address,
+                    email: (this.email || '').trim(),
+                    address: (this.address || '').trim(),
                     objectorType: this.objectorType,
-                    objectorName: this.objectorName,
-                    objectionSummary: this.objectionSummary,
+                    objectorName: (this.objectorName || '').trim(),
+                    objectionSummary: (this.objectionSummary || '').trim(),
                     dateSubmitted: this.dateSubmitted,
                     source: this.source
                 },
