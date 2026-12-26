@@ -2015,6 +2015,18 @@ static void testProcessRequests_NWLReassignment() {
             'james@example.com'
         );
 
+        // SYEIA-2483: parties stamped in the same update, and the letter refresh requested after success
+        Assert.areEqual(0, [
+            SELECT COUNT()
+            FROM Party__c
+            WHERE Case__c = :testCase.Id
+            AND Applicant_Reassigned_On__c = NULL
+        ], 'Reassigned applicant parties should be stamped');
+        Assert.isTrue(
+            ApplicantLetterRefreshService.publishedCaseIds.contains(testCase.Id),
+            'Applicant letter refresh should be requested for the reassigned case'
+        );
+
         Set<Id> originalAddressIds =
             new Map<Id, Address__c>(originalAddresses).keySet();
 
@@ -2246,6 +2258,11 @@ static void testProcessRequests_ReassignmentValidationErrors() {
     Assert.isTrue(
         String.join(results.get(requests[2].Id).errors, ' ')
             .contains('No Case found')
+    );
+
+    Assert.isTrue(
+        ApplicantLetterRefreshService.publishedCaseIds.isEmpty(),
+        'No letter refresh should be requested when reassignment fails'
     );
 }
 
