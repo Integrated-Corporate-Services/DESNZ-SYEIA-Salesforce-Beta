@@ -1,5 +1,6 @@
 /**
- * Applies AWS ADDITIONAL_PAYMENT_RESPONSE events (SYEIA-2465) to the matching additional payment request.
+ * Applies AWS ADDITIONAL_PAYMENT_RESPONSE events (SYEIA-2465) to the matching additional payment request, and
+ * BACS_PAYMENT_EVENT events (BACS auto-reconciliation) whose invoice number belongs to an additional payment request.
  *
  * Runs without sharing because the AWS integration user can see but not edit additional payment requests: they are
  * owned by the Case Officer who raised them, and the integration user has View All, not Modify All, on Payment__c.
@@ -9,15 +10,17 @@
  *
  * Status transitions:
  *   Additional payment requested -> Processing additional payment (BACS chosen)
- *   Additional payment requested / Processing additional payment -> PAID (BACS confirmed, or card paid)
+ *   Additional payment requested / Processing additional payment -> PAID (BACS reconciled, or card paid)
  * A PAID request is never changed again. A response for a withdrawn request leaves it unchanged; a payment that was
  * actually received is flagged on the inbound request (Partial Success) for investigation.
  * Each of the status changes above sends one bell notification to the assigned Case Officer (SYEIA-2466).
  */
 public without sharing class AdditionalPaymentResponseHandler {
     public static final String EVENT_TYPE = 'ADDITIONAL_PAYMENT_RESPONSE';
+    public static final String BACS_EVENT_TYPE = 'BACS_PAYMENT_EVENT';
     public static final String INVESTIGATE_PREFIX = 'INVESTIGATE: ';
     private static final String SCENARIO = 'AdditionalPaymentResponseHandler.handle';
+    private static final String BACS_SCENARIO = 'AdditionalPaymentResponseHandler.handleBacsPayment';
     private static final String UK_TIME_ZONE = 'Europe/London';
     public static final String NOTIFICATION_TYPE = 'Additional_Payment_Update_Notification';
     public static final String NOTIFICATION_TITLE_PREFIX = 'Payment information updated: ';
@@ -123,18 +126,155 @@ public without sharing class AdditionalPaymentResponseHandler {
             payment.Id +
             ', caseId=' +
             payment.Case__c;
+
+        Payment__c changes = new Payment__c(Id = payment.Id, Status__c = newStatus, Payment_Method__c = method);
+        String invoiceReference = parser.getString('payment.invoiceReference');
+        if (String.isNotBlank(invoiceReference)) {
+            changes.Invoice_Reference__c = invoiceReference;
+        }
+        String invoiceDocumentId = parser.getString('payment.invoiceDocumentId');
+        if (String.isNotBlank(invoiceDocumentId)) {
+            changes.Invoice_Document_Id__c = invoiceDocumentId;
+        }
+        if (method == AdditionalPaymentService.PAYMENT_METHOD_BACS) {
+            String transactionNumber = parser.getString('payment.proofOfPayment.transactionNumber');
+            if (String.isNotBlank(transactionNumber)) {
+                changes.Transaction_Number__c = transactionNumber;
+            }
+            String proofOfPayment = buildProofOfPayment(parser);
+            if (proofOfPayment != null) {
+                changes.Proof_Of_Payment__c = proofOfPayment;
+            }
+        }
+        if (newStatus == AdditionalPaymentService.STATUS_PAID) {
+            changes.Amount_Received__c = parseAmount(parser.getString('payment.amountReceived'));
+            changes.Date_Received__c = toUkDate(parser.getDateTime('payment.dateReceived'));
+        }
+        applyChanges(
+            payment,
+            changes,
+            rawStatus,
+            reference,
+            ', paymentMethod=' +
+                method +
+                ', amountReceived=' +
+                parser.getString('payment.amountReceived') +
+                ', dateReceived=' +
+                parser.getString('payment.dateReceived'),
+            result
+        );
+    }
+
+    /**
+     * Applies an AWS BACS_PAYMENT_EVENT (BACS auto-reconciliation) to an additional payment request. The event has no
+     * salesforceRequestId, so the request is matched on its invoice reference (saved from the earlier
+     * ADDITIONAL_PAYMENT_RESPONSE) within the Case with the payload's applicationId.
+     * Returns false when no additional payment request has that invoice reference, so the caller can carry on
+     * treating the event as an application fee payment.
+     * Only the status and Amount Received / Date Received are recorded. bacsReference and paymentVariance have no
+     * fields yet and are logged.
+     */
+    public static Boolean handleBacsPayment(
+        InboundForm_JSONParser parser,
+        InboundForm_Processor.ProcessingResult result
+    ) {
+        String applicationId = parser.getString('applicationId');
+        String invoiceNumber = parser.getString('invoiceNumber');
+        if (String.isBlank(invoiceNumber)) {
+            invoiceNumber = parser.getString('payment.paymentReference');
+        }
+        if (String.isBlank(applicationId) || String.isBlank(invoiceNumber)) {
+            return false;
+        }
+        // FOR UPDATE serialises this with a concurrent withdrawal or response for the same request
+        List<Payment__c> payments = [
+            SELECT Id, Status__c, Case__c
+            FROM Payment__c
+            WHERE
+                Invoice_Reference__c = :invoiceNumber
+                AND Payment_Type__c = :AdditionalPaymentService.PAYMENT_TYPE_ADDITIONAL
+                AND Case__r.AWS_Application_Id__c = :applicationId
+            LIMIT 2
+            FOR UPDATE
+        ];
+        if (payments.isEmpty()) {
+            return false;
+        }
+
+        result.formType = BACS_EVENT_TYPE;
+        try {
+            String reference =
+                'invoiceNumber=' +
+                invoiceNumber +
+                ', paymentId=' +
+                payments[0].Id +
+                ', caseId=' +
+                payments[0].Case__c;
+            String rawStatus = parser.getString('payment.status');
+            Decimal amount = parser.getDecimal('payment.amount');
+            Datetime receivedAt = parser.getDateTime('payment.receivedAt');
+            String details =
+                ', amount=' +
+                amount +
+                ', receivedAt=' +
+                parser.getString('payment.receivedAt') +
+                ', bacsReference=' +
+                parser.getString('payment.bacsReference') +
+                ', varianceType=' +
+                parser.getString('paymentVariance.varianceType') +
+                ', expectedAmount=' +
+                parser.getString('paymentVariance.expectedAmount') +
+                ', receivedAmount=' +
+                parser.getString('paymentVariance.receivedAmount');
+
+            if (payments.size() > 1) {
+                result.addError('More than one additional payment request has this invoice reference. ' + reference);
+            } else if (String.isBlank(rawStatus) || !'paid'.equalsIgnoreCase(rawStatus.trim())) {
+                result.addError('Unsupported BACS payment status "' + rawStatus + '". ' + reference);
+            } else if (amount == null || receivedAt == null) {
+                result.addError(
+                    'payment.amount and payment.receivedAt are required on ' + BACS_EVENT_TYPE + '. ' + reference
+                );
+            } else {
+                Payment__c changes = new Payment__c(
+                    Id = payments[0].Id,
+                    Status__c = AdditionalPaymentService.STATUS_PAID,
+                    Payment_Method__c = AdditionalPaymentService.PAYMENT_METHOD_BACS,
+                    // AWS sends the amount in pence
+                    Amount_Received__c = amount.divide(100, 2),
+                    Date_Received__c = toUkDate(receivedAt)
+                );
+                Logger.info('BACS payment received for additional payment request' + details + '. ' + reference);
+                applyChanges(payments[0], changes, rawStatus, reference, ', paymentMethod=BACS' + details, result);
+            }
+        } catch (Exception e) {
+            result.addError('BACS payment for additional payment request failed: ' + e.getMessage());
+            Logger.error(
+                'BACS payment for additional payment request failed: ' + e.getTypeName() + ': ' + e.getMessage()
+            );
+        }
+        Logger.setScenario(BACS_SCENARIO);
+        Logger.saveLog();
+        return true;
+    }
+
+    // Shared status rules for every AWS update to an additional payment request
+    private static void applyChanges(
+        Payment__c payment,
+        Payment__c changes,
+        String rawStatus,
+        String reference,
+        String receivedDetails,
+        InboundForm_Processor.ProcessingResult result
+    ) {
+        String newStatus = changes.Status__c;
         if (payment.Status__c == AdditionalPaymentService.STATUS_WITHDRAWN) {
             if (newStatus == AdditionalPaymentService.STATUS_PAID) {
                 String message =
                     INVESTIGATE_PREFIX +
                     'Payment received for a withdrawn additional payment request. ' +
                     reference +
-                    ', paymentMethod=' +
-                    method +
-                    ', amountReceived=' +
-                    parser.getString('payment.amountReceived') +
-                    ', dateReceived=' +
-                    parser.getString('payment.dateReceived');
+                    receivedDetails;
                 result.addWarning(message);
                 Logger.error(message);
             } else {
@@ -160,31 +300,10 @@ public without sharing class AdditionalPaymentResponseHandler {
             return;
         }
 
-        Payment__c changes = new Payment__c(Id = payment.Id, Status__c = newStatus, Payment_Method__c = method);
-        String invoiceReference = parser.getString('payment.invoiceReference');
-        if (String.isNotBlank(invoiceReference)) {
-            changes.Invoice_Reference__c = invoiceReference;
-        }
-        String invoiceDocumentId = parser.getString('payment.invoiceDocumentId');
-        if (String.isNotBlank(invoiceDocumentId)) {
-            changes.Invoice_Document_Id__c = invoiceDocumentId;
-        }
-        if (method == AdditionalPaymentService.PAYMENT_METHOD_BACS) {
-            String transactionNumber = parser.getString('payment.proofOfPayment.transactionNumber');
-            if (String.isNotBlank(transactionNumber)) {
-                changes.Transaction_Number__c = transactionNumber;
-            }
-            String proofOfPayment = buildProofOfPayment(parser);
-            if (proofOfPayment != null) {
-                changes.Proof_Of_Payment__c = proofOfPayment;
-            }
-        }
-        if (newStatus == AdditionalPaymentService.STATUS_PAID) {
-            changes.Amount_Received__c = parseAmount(parser.getString('payment.amountReceived'));
-            changes.Date_Received__c = toUkDate(parser.getDateTime('payment.dateReceived'));
-        }
         update changes;
-        Logger.info('Additional payment request updated to ' + newStatus + ' (' + method + '). ' + reference);
+        Logger.info(
+            'Additional payment request updated to ' + newStatus + ' (' + changes.Payment_Method__c + '). ' + reference
+        );
 
         // SYEIA-2466: only a real status change notifies, so repeat or late events never notify twice
         if (payment.Status__c != newStatus) {
