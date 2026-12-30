@@ -625,14 +625,14 @@
         </value>
     </choices>
     <choices>
-        <name>NW11_Furtherrepresentationsexchange_Lo</name>
+        <name>NW11_Furtherrepresentationsexchange_LO</name>
         <choiceIcon>
             <iconName>standard:drafts</iconName>
         </choiceIcon>
-        <choiceText>NW11. Further representations exchange - Lo</choiceText>
+        <choiceText>NW11. Further representations exchange - LO</choiceText>
         <dataType>String</dataType>
         <value>
-            <stringValue>NW11. Further representations exchange - Lo</stringValue>
+            <stringValue>NW11. Further representations exchange - LO</stringValue>
         </value>
     </choices>
     <choices>
@@ -1230,7 +1230,7 @@
                 <leftValueReference>Email_Type_Selector.selectedChoiceValues</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
-                    <elementReference>NW11_Furtherrepresentationsexchange_Lo</elementReference>
+                    <elementReference>NW11_Furtherrepresentationsexchange_LO</elementReference>
                 </rightValue>
             </conditions>
             <connector>
@@ -2670,7 +2670,7 @@ CTWR Letter Sent</description>
             <choiceReferences>NW10_Statementofevidenceexchange_Applicant</choiceReferences>
             <choiceReferences>NW10_Statementofevidenceexchange_LO</choiceReferences>
             <choiceReferences>NW11_Furtherrepresentationsexchange_Applicant</choiceReferences>
-            <choiceReferences>NW11_Furtherrepresentationsexchange_Lo</choiceReferences>
+            <choiceReferences>NW11_Furtherrepresentationsexchange_LO</choiceReferences>
             <choiceReferences>NW12_Proceduralnotice_OH_Applicant</choiceReferences>
             <choiceReferences>NW12_Proceduralnotice_OH_LO</choiceReferences>
             <choiceReferences>NW13_Decisionletter_Applicant</choiceReferences>
