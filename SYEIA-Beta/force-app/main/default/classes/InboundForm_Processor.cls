@@ -458,6 +458,8 @@ public with sharing class InboundForm_Processor {
             Map<Id, Address__c> addressesToUpdate = new Map<Id, Address__c>();
             Map<Id, List<ProcessingResult>> resultsByRecordId = new Map<Id, List<ProcessingResult>>();
             Map<Id, Address__c> addressesToInsert = new Map<Id, Address__c>();
+            Set<Id> reassignedCaseIds = new Set<Id>();
+            Datetime reassignedOn = System.now();
 
             for (ProcessingResult result : reassignmentResults) 
             {
@@ -683,6 +685,10 @@ public with sharing class InboundForm_Processor {
 
                 partiesToUpdate.put(applicant.Id, updatedApplicant);
                 partiesToUpdate.put(organisationParty.Id, updatedOrganisation);
+                // SYEIA-2483: stamped in the existing party update so outdated letters are blocked from sending
+                updatedApplicant.Applicant_Reassigned_On__c = reassignedOn;
+                updatedOrganisation.Applicant_Reassigned_On__c = reassignedOn;
+                reassignedCaseIds.add(parentCase.Id);
 
                 if (applicantAddresses.isEmpty())
                 {
@@ -820,6 +826,10 @@ public with sharing class InboundForm_Processor {
                     }
                 }
             }
+            else
+            {
+                publishApplicantLetterRefresh(reassignedCaseIds);
+            }
         }
 
 
@@ -848,6 +858,21 @@ public with sharing class InboundForm_Processor {
         }
     }
 
+
+    // SYEIA-2483: refresh unsent applicant letters after a successful reassignment; never affects the reassignment itself
+    private static void publishApplicantLetterRefresh(Set<Id> caseIds)
+    {
+        try
+        {
+            ApplicantLetterRefreshService.publishForCases(caseIds);
+        }
+        catch (Exception e)
+        {
+            Logger.error('Applicant letter refresh not requested: ' + e.getMessage());
+            Logger.setScenario('InboundForm_Processor.processReassignmentsBulk');
+            Logger.saveLog();
+        }
+    }
 
     private static void handleReassignmentDmlResults( Database.SaveResult[] saveResults, List<SObject> records, Map<Id, List<ProcessingResult>> resultsByRecordId) {
         for (Integer i = 0; i < saveResults.size(); i++) 

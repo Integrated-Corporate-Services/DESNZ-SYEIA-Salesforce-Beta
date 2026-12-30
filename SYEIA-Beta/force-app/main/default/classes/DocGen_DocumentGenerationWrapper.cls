@@ -10,28 +10,7 @@ public class DocGen_DocumentGenerationWrapper {
         }
         
         DocumentGenerationRequest request = requests[0];
-        
-        String documentType = 'Generate';
-        String documentStatus = 'InProgress';
-        String documentDocGenApiVersionType = 'Advanced';
-        
-        String requestText =
-            '{"keepIntermediate":false,"title":"' +
-            request.documentTitle +
-            '","templateContentVersionId":"' +
-            request.templateContentVersionId +
-            '"}';
-
-        String safeTokenData = sanitizeTokenDataForJson(request.tokenData);
-
-        DocumentGenerationProcess documentGenerationProcessToInsert = new DocumentGenerationProcess(
-            Type = documentType,
-            Status = documentStatus,
-            RequestText = requestText,
-            ReferenceObject = request.referenceObject,
-            TokenData = safeTokenData,
-            DocGenApiVersionType = documentDocGenApiVersionType
-        );
+        DocumentGenerationProcess documentGenerationProcessToInsert = buildProcess(request);
         
         try {
             insert documentGenerationProcessToInsert;
@@ -46,6 +25,25 @@ public class DocGen_DocumentGenerationWrapper {
         
         documentGenerationProcessIds.add(documentGenerationProcessToInsert.Id);
         return documentGenerationProcessIds;
+    }
+
+    // Builds the unsaved DocumentGenerationProcess for a request; also used to regenerate letters in bulk (SYEIA-2483)
+    public static DocumentGenerationProcess buildProcess(DocumentGenerationRequest request) {
+        String requestText =
+            '{"keepIntermediate":false,"title":"' +
+            request.documentTitle +
+            '","templateContentVersionId":"' +
+            request.templateContentVersionId +
+            '"}';
+
+        return new DocumentGenerationProcess(
+            Type = 'Generate',
+            Status = 'InProgress',
+            RequestText = requestText,
+            ReferenceObject = request.referenceObject,
+            TokenData = sanitizeTokenDataForJson(request.tokenData),
+            DocGenApiVersionType = 'Advanced'
+        );
     }
 
     @TestVisible

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Sent_Content_Document_Ids__c</fullName>
+    <description>Comma-separated ContentDocument Ids attached to the sent email (SYEIA-2483).</description>
+    <label>Sent Content Document Ids</label>
+    <length>32768</length>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+    <visibleLines>3</visibleLines>
+</CustomField>
