@@ -1000,7 +1000,7 @@ LPA Email</description>
                     <name>CC_Address_Text</name>
                     <dataType>String</dataType>
                     <defaultValue>
-                        <elementReference>varAdditionalRecipientEmail</elementReference>
+                        <elementReference>form_additionalEmailRecipientTrimmed</elementReference>
                     </defaultValue>
                     <fieldText>CC Address</fieldText>
                     <fieldType>InputField</fieldType>
