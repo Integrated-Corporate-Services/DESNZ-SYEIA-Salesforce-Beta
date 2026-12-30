@@ -2428,4 +2428,124 @@ static void testAdditionalPaymentResponse_RoutedAndUnmatchedMarkedFailed() {
     Assert.areEqual(100, feeAfter.Total_Amount__c);
 }
 
+private static InboundForm_Processor.ProcessingResult processFirResponse(String applicationId, String firId) {
+    Inbound_Request__c request = new Inbound_Request__c(
+        Payload__c = JSON.serialize(new Map<String, Object>{
+            'event_type' => 'FIR_RESPONSE_SUBMITTED',
+            'applicationId' => applicationId,
+            'salesforceFirId' => firId,
+            'response' => new Map<String, Object>{ 'comment' => 'Information attached as requested' }
+        }),
+        Status__c = 'Received'
+    );
+    InboundRequestTriggerHelper.disableProcessing();
+    insert request;
+    InboundRequestTriggerHelper.enableProcessing();
+    return InboundForm_Processor.processRequests(new List<Inbound_Request__c>{
+        [SELECT Id, Payload__c FROM Inbound_Request__c WHERE Id = :request.Id]
+    }).get(request.Id);
+}
+
+@IsTest
+static void testProcessRequests_FIRResponseSubmitted() {
+    InboundForm_Processor.clearAllCaches();
+    CaseTriggerHelper.disableProcessing();
+    Case__c testCase = new Case__c(Name = 'NWL00119', Status__c = 'New', AWS_Application_Id__c = 'APP-FIR-001');
+    insert testCase;
+    CaseTriggerHelper.enableProcessing();
+    Further_Information_Requested__c fir = new Further_Information_Requested__c(Case__c = testCase.Id);
+    insert fir;
+
+    Test.startTest();
+    InboundForm_Processor.ProcessingResult result = processFirResponse('APP-FIR-001', fir.Id);
+    InboundForm_Processor.ProcessingResult missingApplication = processFirResponse('', fir.Id);
+    InboundForm_Processor.ProcessingResult unknownFir = processFirResponse('APP-FIR-UNKNOWN', fir.Id);
+    Test.stopTest();
+
+    Assert.isTrue(result.success, String.join(result.errors, '; '));
+    Assert.areEqual('FIR_RESPONSE_SUBMITTED', result.formType);
+    Further_Information_Requested__c firAfter = [
+        SELECT Comment_From_Applicant__c, Date_Information_was_Received__c
+        FROM Further_Information_Requested__c
+        WHERE Id = :fir.Id
+    ];
+    Assert.areEqual('Information attached as requested', firAfter.Comment_From_Applicant__c);
+    Assert.areEqual(System.today(), firAfter.Date_Information_was_Received__c);
+
+    Assert.isFalse(missingApplication.success);
+    Assert.isTrue(String.join(missingApplication.errors, ' ').contains('applicationId missing'));
+    Assert.isFalse(unknownFir.success);
+    Assert.isTrue(String.join(unknownFir.errors, ' ').contains('No Case or FIR found'));
+}
+
+@IsTest
+static void testValueConversions() {
+    Assert.isNull(InboundForm_Processor.convertToInteger(null));
+    Assert.areEqual(5, InboundForm_Processor.convertToInteger(5));
+    Assert.areEqual(5, InboundForm_Processor.convertToInteger(Decimal.valueOf('5.7')));
+    Assert.areEqual(5, InboundForm_Processor.convertToInteger(5L));
+    Assert.areEqual(12, InboundForm_Processor.convertToInteger('12'));
+    Assert.isNull(InboundForm_Processor.convertToInteger('abc'));
+    Assert.isNull(InboundForm_Processor.convertToInteger(true));
+
+    Assert.isNull(InboundForm_Processor.convertToDecimal(null));
+    Assert.areEqual(Decimal.valueOf('1.5'), InboundForm_Processor.convertToDecimal(Decimal.valueOf('1.5')));
+    Assert.areEqual(3, InboundForm_Processor.convertToDecimal(3));
+    Assert.areEqual(3, InboundForm_Processor.convertToDecimal(3L));
+    Assert.areEqual(Decimal.valueOf('2.5'), InboundForm_Processor.convertToDecimal(Double.valueOf('2.5')));
+    Assert.areEqual(Decimal.valueOf('7.25'), InboundForm_Processor.convertToDecimal('7.25'));
+    Assert.isNull(InboundForm_Processor.convertToDecimal('abc'));
+    Assert.isNull(InboundForm_Processor.convertToDecimal(true));
+
+    Assert.isNull(InboundForm_Processor.convertToBoolean(null));
+    Assert.isTrue(InboundForm_Processor.convertToBoolean(true));
+    Assert.isTrue(InboundForm_Processor.convertToBoolean(' Yes '));
+    Assert.isFalse(InboundForm_Processor.convertToBoolean('0'));
+    Assert.isNull(InboundForm_Processor.convertToBoolean('maybe'));
+    Assert.isNull(InboundForm_Processor.convertToBoolean(1));
+
+    Assert.isNull(InboundForm_Processor.convertToCurrency(null));
+    Assert.areEqual(Decimal.valueOf('9.99'), InboundForm_Processor.convertToCurrency(Decimal.valueOf('9.99')));
+    Assert.areEqual(Decimal.valueOf('2.5'), InboundForm_Processor.convertToCurrency(Double.valueOf('2.5')));
+    Assert.areEqual(4, InboundForm_Processor.convertToCurrency(4));
+    Assert.areEqual(Decimal.valueOf('1950.00'), InboundForm_Processor.convertToCurrency('£1,950.00'));
+    Assert.isNull(InboundForm_Processor.convertToCurrency(' '));
+    Assert.isNull(InboundForm_Processor.convertToCurrency('n/a'));
+
+    Assert.isNull(InboundForm_Processor.convertToDate(null));
+    Assert.isNull(InboundForm_Processor.convertToDate(''));
+    Assert.areEqual(Date.newInstance(2026, 10, 7), InboundForm_Processor.convertToDate('2026/10/07T10:00:00Z'));
+    Assert.isNull(InboundForm_Processor.convertToDate('not-a-date'));
+
+    Assert.isNull(InboundForm_Processor.convertToDateTime(null));
+    Assert.isNull(InboundForm_Processor.convertToDateTime(''));
+    Assert.areEqual(
+        Datetime.newInstanceGmt(2026, 12, 24, 11, 57, 51),
+        InboundForm_Processor.convertToDateTime('2026-12-24T11:57:51.692Z')
+    );
+    Assert.areEqual(
+        Datetime.newInstanceGmt(2026, 12, 24, 11, 57, 51),
+        InboundForm_Processor.convertToDateTime('2026-12-24T11:57:51+00:00')
+    );
+    Assert.areEqual(
+        Datetime.newInstanceGmt(2026, 12, 24, 11, 57, 51),
+        InboundForm_Processor.convertToDateTime('2026-12-24T11:57:51-05:00')
+    );
+    Assert.isNull(InboundForm_Processor.convertToDateTime('not-a-datetime'));
+
+    Assert.isNull(InboundForm_Processor.convertToCsvString(null));
+    Assert.areEqual('a,b', InboundForm_Processor.convertToCsvString(new List<Object>{ ' a ', null, '', 'b' }));
+    Assert.isNull(InboundForm_Processor.convertToCsvString(new List<Object>{ ' ' }));
+    Assert.areEqual('single', InboundForm_Processor.convertToCsvString(' single '));
+    Assert.isNull(InboundForm_Processor.convertToCsvString(' '));
+
+    Assert.isNull(InboundForm_Processor.convertDefault('', InboundForm_MappingConfig.DataType.STRING_TYPE));
+    Assert.areEqual(3, InboundForm_Processor.convertDefault('3', InboundForm_MappingConfig.DataType.INTEGER_TYPE));
+    Assert.areEqual(Decimal.valueOf('3.5'), InboundForm_Processor.convertDefault('3.5', InboundForm_MappingConfig.DataType.DECIMAL_TYPE));
+    Assert.areEqual(true, InboundForm_Processor.convertDefault('true', InboundForm_MappingConfig.DataType.BOOLEAN_TYPE));
+    Assert.areEqual(Date.newInstance(2026, 1, 2), InboundForm_Processor.convertDefault('2026-01-02', InboundForm_MappingConfig.DataType.DATE_TYPE));
+    Assert.areEqual('text', InboundForm_Processor.convertDefault('text', InboundForm_MappingConfig.DataType.STRING_TYPE));
+    Assert.areEqual('oops', InboundForm_Processor.convertDefault('oops', InboundForm_MappingConfig.DataType.INTEGER_TYPE), 'Falls back to the raw value');
+}
+
 }

@@ -1048,7 +1048,11 @@ public with sharing class InboundForm_Processor {
             if(eventType == BACS_PAYMENT_EVENT)
             {
                 System.debug('Raghu-test' + eventType);
-                handlePaymentEvent(parser, result);
+                // An invoice number belonging to an additional payment request is handled there; otherwise it is the application fee
+                if (!AdditionalPaymentResponseHandler.handleBacsPayment(parser, result))
+                {
+                    handlePaymentEvent(parser, result);
+                }
                 return result;
             }
             if (eventType == AdditionalPaymentResponseHandler.EVENT_TYPE) {
@@ -1606,6 +1610,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert a list-like JSON value to comma-separated text.
      */
+    @TestVisible
     private static String convertToCsvString(Object value) {
         if (value == null) {
             return null;
@@ -1631,6 +1636,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert value to Integer
      */
+    @TestVisible
     private static Integer convertToInteger(Object value) {
         if (value == null) return null;
         if (value instanceof Integer) return (Integer) value;
@@ -1649,6 +1655,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert value to Decimal
      */
+    @TestVisible
     private static Decimal convertToDecimal(Object value) {
         if (value == null) return null;
         if (value instanceof Decimal) return (Decimal) value;
@@ -1668,6 +1675,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert value to Boolean
      */
+    @TestVisible
     private static Boolean convertToBoolean(Object value) {
         if (value == null) return null;
         if (value instanceof Boolean) return (Boolean) value;
@@ -1682,6 +1690,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert value to Currency (Decimal)
      */
+    @TestVisible
     private static Decimal convertToCurrency(Object value) {
         if (value == null) return null;
         if (value instanceof Decimal) return (Decimal)value;
@@ -1702,6 +1711,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert value to Date
      */
+    @TestVisible
     private static Date convertToDate(Object value) {
         if (value == null) return null;
         String strValue = String.valueOf(value);
@@ -1728,6 +1738,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert value to DateTime
      */
+    @TestVisible
     private static DateTime convertToDateTime(Object value) {
         if (value == null) return null;
         String strValue = String.valueOf(value);
@@ -1772,6 +1783,7 @@ public with sharing class InboundForm_Processor {
     /**
      * Convert default value string to appropriate type
      */
+    @TestVisible
     private static Object convertDefault(String defaultValue, 
                                           InboundForm_MappingConfig.DataType dataType) {
         if (String.isBlank(defaultValue)) return null;

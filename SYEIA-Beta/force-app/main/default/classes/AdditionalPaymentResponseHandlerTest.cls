@@ -509,4 +509,135 @@ private class AdditionalPaymentResponseHandlerTest {
     private static Id getCaseOwner() {
         return [SELECT OwnerId FROM Case__c WHERE Id = :getCase().Id].OwnerId;
     }
+
+    // AWS sample: BACS auto-reconciliation (amount in pence; invoiceNumber saved from the earlier response)
+    private static String bacsReconciledPayload(String invoiceNumber) {
+        return '{"payment":{"amount":46200,"status":"PAID","currency":"GBP","receivedAt":"2026-12-24T11:57:51.692Z",' +
+            '"paymentDate":"2026-10-07","bacsReference":"TRF202610071017","paymentReference":"' +
+            invoiceNumber +
+            '"},"formType":"S37","event_type":"BACS_PAYMENT_EVENT","applicationId":"' +
+            APPLICATION_ID +
+            '","invoiceNumber":"' +
+            invoiceNumber +
+            '","desnzReference":"S3700446","paymentVariance":{"varianceType":"UNDERPAID",' +
+            '"expectedAmount":"£1950.00","receivedAmount":"£462.00","differenceAmount":"-£1488.00"}}';
+    }
+
+    private static void awaitingBacs(String key, String invoiceReference) {
+        update new Payment__c(
+            Id = getRequest(key).Id,
+            Status__c = AdditionalPaymentService.STATUS_PROCESSING,
+            Payment_Method__c = 'BACS',
+            Transaction_Number__c = 'trx-987654321',
+            Invoice_Reference__c = invoiceReference
+        );
+    }
+
+    private static Map<Id, InboundForm_Processor.ProcessingResult> process(String payload) {
+        Inbound_Request__c request = new Inbound_Request__c(Payload__c = payload, Status__c = 'Received');
+        InboundRequestTriggerHelper.disableProcessing();
+        insert request;
+        InboundRequestTriggerHelper.enableProcessing();
+        return InboundForm_Processor.processRequests(
+            new List<Inbound_Request__c>{ [SELECT Id, Payload__c FROM Inbound_Request__c WHERE Id = :request.Id] }
+        );
+    }
+
+    @IsTest
+    static void bacsReconciliationMarksAdditionalPaymentPaidAndLeavesApplicationFeeAlone() {
+        awaitingBacs(REQUEST_KEY, 'INV04/S3700446');
+        User officer = assignCaseOfficer('apco5');
+        Case__c caseBefore = [SELECT Payment_Date__c, Payment__c FROM Case__c WHERE Id = :getCase().Id];
+        Payment__c feeBefore = [
+            SELECT Status__c, Total_Amount__c, Payment_Date__c
+            FROM Payment__c
+            WHERE Id = :caseBefore.Payment__c
+        ];
+
+        Test.startTest();
+        InboundForm_Processor.ProcessingResult result = process(bacsReconciledPayload('INV04/S3700446')).values()[0];
+        Test.stopTest();
+
+        assertProcessed(result);
+        Assert.areEqual(AdditionalPaymentResponseHandler.BACS_EVENT_TYPE, result.formType);
+        Payment__c request = getRequest(REQUEST_KEY);
+        Assert.areEqual(AdditionalPaymentService.STATUS_PAID, request.Status__c);
+        Assert.areEqual(Decimal.valueOf('462.00'), request.Amount_Received__c, 'Amount arrives in pence');
+        Assert.areEqual(Date.newInstance(2026, 12, 24), request.Date_Received__c, 'Date AWS reconciled it');
+        Assert.areEqual('trx-987654321', request.Transaction_Number__c, 'bacsReference is not the transaction number');
+        Assert.areEqual(1, AdditionalPaymentResponseHandler.sentNotifications.size());
+        Assert.areEqual(officer.Id, AdditionalPaymentResponseHandler.sentNotifications[0].recipientId);
+
+        Payment__c feeAfter = [
+            SELECT Status__c, Total_Amount__c, Payment_Date__c
+            FROM Payment__c
+            WHERE Id = :feeBefore.Id
+        ];
+        Assert.areEqual(feeBefore, feeAfter, 'The application fee payment must not change');
+        Assert.areEqual(caseBefore.Payment_Date__c, getCaseRecord().Payment_Date__c, 'The Case must not change');
+        Assert.areEqual(
+            AdditionalPaymentService.STATUS_REQUESTED,
+            getRequest(OTHER_KEY).Status__c,
+            'Other requests are untouched'
+        );
+
+        // A repeat of the same event changes nothing and does not notify again
+        assertProcessed(process(bacsReconciledPayload('INV04/S3700446')).values()[0]);
+        Assert.areEqual(1, AdditionalPaymentResponseHandler.sentNotifications.size());
+    }
+
+    @IsTest
+    static void bacsEventForUnknownInvoiceIsLeftToTheApplicationFeeHandler() {
+        awaitingBacs(REQUEST_KEY, 'INV04/S3700446');
+        InboundForm_Processor.ProcessingResult result = new InboundForm_Processor.ProcessingResult(null);
+
+        Boolean handled = AdditionalPaymentResponseHandler.handleBacsPayment(
+            new InboundForm_JSONParser(bacsReconciledPayload('INV01/S3700446')),
+            result
+        );
+
+        Assert.isFalse(handled);
+        Assert.isTrue(result.success);
+        Assert.areEqual(AdditionalPaymentService.STATUS_PROCESSING, getRequest(REQUEST_KEY).Status__c);
+    }
+
+    @IsTest
+    static void bacsReconciliationForWithdrawnRequestIsFlaggedNotApplied() {
+        awaitingBacs(REQUEST_KEY, 'INV04/S3700446');
+        setStatus(REQUEST_KEY, AdditionalPaymentService.STATUS_WITHDRAWN);
+        InboundForm_Processor.ProcessingResult result = new InboundForm_Processor.ProcessingResult(null);
+
+        Assert.isTrue(
+            AdditionalPaymentResponseHandler.handleBacsPayment(
+                new InboundForm_JSONParser(bacsReconciledPayload('INV04/S3700446')),
+                result
+            )
+        );
+
+        Assert.isTrue(result.success);
+        Assert.isTrue(result.hasWarnings());
+        Assert.isTrue(result.warnings[0].startsWith(AdditionalPaymentResponseHandler.INVESTIGATE_PREFIX));
+        Assert.isTrue(result.warnings[0].contains('bacsReference=TRF202610071017'), result.warnings[0]);
+        Payment__c request = getRequest(REQUEST_KEY);
+        Assert.areEqual(AdditionalPaymentService.STATUS_WITHDRAWN, request.Status__c);
+        Assert.isNull(request.Amount_Received__c);
+    }
+
+    @IsTest
+    static void bacsReconciliationRejectsUnsupportedStatus() {
+        awaitingBacs(REQUEST_KEY, 'INV04/S3700446');
+        InboundForm_Processor.ProcessingResult result = new InboundForm_Processor.ProcessingResult(null);
+
+        AdditionalPaymentResponseHandler.handleBacsPayment(
+            new InboundForm_JSONParser(bacsReconciledPayload('INV04/S3700446').replace('"PAID"', '"FAILED"')),
+            result
+        );
+
+        Assert.isTrue(errorsOf(result).contains('Unsupported BACS payment status'));
+        Assert.areEqual(AdditionalPaymentService.STATUS_PROCESSING, getRequest(REQUEST_KEY).Status__c);
+    }
+
+    private static Case__c getCaseRecord() {
+        return [SELECT Payment_Date__c FROM Case__c WHERE Id = :getCase().Id];
+    }
 }
