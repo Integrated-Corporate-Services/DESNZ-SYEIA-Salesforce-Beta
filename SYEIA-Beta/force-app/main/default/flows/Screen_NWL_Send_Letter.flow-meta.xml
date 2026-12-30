@@ -250,8 +250,15 @@
                 <elementReference>Get_Case.Landowner__r.Email__c</elementReference>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Find_Landowner_Party.Name</elementReference>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Assign_Recipient_Name</targetReference>
+            <targetReference>Email_Builder_Screen</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -266,8 +273,15 @@
                 <elementReference>Get_Case.Objector__r.Email__c</elementReference>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Find_Objector_Party.Name</elementReference>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Assign_Recipient_Name</targetReference>
+            <targetReference>Email_Builder_Screen</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -282,9 +296,6 @@
                 <elementReference>Find_Landowner_Party.Name</elementReference>
             </value>
         </assignmentItems>
-        <connector>
-            <targetReference>Email_Builder_Screen</targetReference>
-        </connector>
     </assignments>
     <assignments>
         <name>Set_Applicant_Email_to_To_Address_Value_App</name>
@@ -328,8 +339,15 @@
                 <elementReference>Get_Case.Representative__r.Email__c</elementReference>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Find_Representative_Party.Name</elementReference>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Assign_Recipient_Name</targetReference>
+            <targetReference>Email_Builder_Screen</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -351,8 +369,15 @@
                 <elementReference>Get_Case.Representative__r.Email__c</elementReference>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Find_Landowner_Party.Name</elementReference>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Assign_Recipient_Name</targetReference>
+            <targetReference>Email_Builder_Screen</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -367,8 +392,15 @@
                 <elementReference>Get_Case.Representative__r.Email__c</elementReference>
             </value>
         </assignmentItems>
+        <assignmentItems>
+            <assignToReference>varRecipientName</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>Find_Representative_Party.Name</elementReference>
+            </value>
+        </assignmentItems>
         <connector>
-            <targetReference>Assign_Recipient_Name</targetReference>
+            <targetReference>Email_Builder_Screen</targetReference>
         </connector>
     </assignments>
     <choices>
@@ -1410,6 +1442,13 @@
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
+            <conditions>
+                <leftValueReference>Get_Case.Representative__r.Email__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
             <connector>
                 <targetReference>Assign_LandOwner_email_address</targetReference>
             </connector>
@@ -1698,9 +1737,9 @@ CTWR Letter Sent</description>
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>SetToAndCCAddress</targetReference>
+            <targetReference>Find_Objector_Party</targetReference>
         </connector>
-        <filterLogic>1 AND (2 OR 3)</filterLogic>
+        <filterLogic>1 AND 2 AND 3</filterLogic>
         <filters>
             <field>Case__c</field>
             <operator>EqualTo</operator>
@@ -1716,10 +1755,80 @@ CTWR Letter Sent</description>
             </value>
         </filters>
         <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Case.Landowner__c</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Party__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Find_Objector_Party</name>
+        <label>Find Objector Party</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Find_Representative_Party</targetReference>
+        </connector>
+        <filterLogic>1 AND 2 AND 3</filterLogic>
+        <filters>
+            <field>Case__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </filters>
+        <filters>
             <field>Party_Type__c</field>
             <operator>EqualTo</operator>
             <value>
                 <stringValue>Objector</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Case.Objector__c</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Party__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Find_Representative_Party</name>
+        <label>Find Representative Party</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>SetToAndCCAddress</targetReference>
+        </connector>
+        <filterLogic>1 AND 2 AND 3</filterLogic>
+        <filters>
+            <field>Case__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>Party_Type__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Representative</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Case.Representative__c</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
@@ -2364,6 +2473,9 @@ CTWR Letter Sent</description>
         <allowBack>false</allowBack>
         <allowFinish>true</allowFinish>
         <allowPause>false</allowPause>
+        <connector>
+            <targetReference>Assign_Recipient_Name</targetReference>
+        </connector>
         <fields>
             <name>NoEMailMessage_LO</name>
             <fieldText>&lt;p style=&quot;text-align: center;&quot;&gt;&lt;strong&gt;You need to send physical copies of this letter and any supporting information to the landowner, occupier or landowner&apos;s representative, because they did not provide an email address.&lt;/strong&gt;&lt;/p&gt;</fieldText>
@@ -2787,7 +2899,7 @@ CTWR Letter Sent</description>
             <targetReference>Get_Case</targetReference>
         </connector>
     </start>
-    <status>Active</status>
+    <status>Draft</status>
     <subflows>
         <name>Add_Error_Log</name>
         <label>Add Error Log</label>
@@ -2924,6 +3036,15 @@ CTWR Letter Sent</description>
         <isCollection>false</isCollection>
         <isInput>false</isInput>
         <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <description>the objector record</description>
+        <name>var_Objector_Record</name>
+        <dataType>SObject</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <objectType>Party__c</objectType>
     </variables>
     <variables>
         <name>varAdditionalRecipientEmail</name>
