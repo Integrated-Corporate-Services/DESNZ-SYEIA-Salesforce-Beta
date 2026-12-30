@@ -32,7 +32,7 @@
         <inputParameters>
             <name>senderAddress</name>
             <value>
-                <stringValue>claire.rannard2@energysecurity.gov.uk</stringValue>
+                <elementReference>$Label.S37_Email</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
@@ -471,9 +471,39 @@ Email Template
 LPA Email</description>
     <environments>Default</environments>
     <formulas>
+        <name>form_additionalEmailRecipientTrimmed</name>
+        <dataType>String</dataType>
+        <expression>TRIM(
+    SUBSTITUTE(
+        SUBSTITUTE(
+            {!varAdditionalRecipientEmail},
+            &quot;,&quot;,
+            &quot; &quot;
+        ),
+        &quot; &quot;,
+        &quot;&quot;
+    )
+)</expression>
+    </formulas>
+    <formulas>
         <name>formula_emailSubject_DV</name>
         <dataType>String</dataType>
         <expression> &quot;Consent issued for application to develop overhead lines: &quot; &amp;  {!Get_Case.Name}</expression>
+    </formulas>
+    <formulas>
+        <name>var_defaultStringTrimed</name>
+        <dataType>String</dataType>
+        <expression>TRIM(
+    SUBSTITUTE(
+        SUBSTITUTE(
+            {!var_defaultToAddressValue},
+            &quot;,&quot;,
+            &quot; &quot;
+        ),
+        &quot; &quot;,
+        &quot;&quot;
+    )
+)</expression>
     </formulas>
     <interviewLabel>Screen - Section 37 - Send Letter {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Screen - Section 37 - Send Letter</label>
@@ -945,7 +975,7 @@ LPA Email</description>
                     <name>To_Address_Text</name>
                     <dataType>String</dataType>
                     <defaultValue>
-                        <elementReference>var_defaultToAddressValue</elementReference>
+                        <elementReference>var_defaultStringTrimed</elementReference>
                     </defaultValue>
                     <fieldText>To Address</fieldText>
                     <fieldType>InputField</fieldType>
