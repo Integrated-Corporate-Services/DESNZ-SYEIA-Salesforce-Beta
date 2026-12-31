@@ -344,11 +344,11 @@ sfdx project retrieve start
 
 ## API Version
 
-This project uses **Salesforce API v64.0**. Check sfdx-project.json for the current version.
+This project uses **Salesforce API v68.0** for metadata deployment. Target orgs must support this version. Check sfdx-project.json for the current version.
 
 To update:
 ```bash
-sfdx project default set sourceApiVersion 65.0
+sfdx project default set sourceApiVersion 68.0
 ```
 
 ## License
