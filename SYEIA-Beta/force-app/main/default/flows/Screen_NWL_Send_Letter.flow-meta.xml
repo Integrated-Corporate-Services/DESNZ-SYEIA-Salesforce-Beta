@@ -343,7 +343,7 @@
             <assignToReference>varRecipientName</assignToReference>
             <operator>Assign</operator>
             <value>
-                <elementReference>Find_Representative_Party.Name</elementReference>
+                <elementReference>Find_Landowner_Party.Name</elementReference>
             </value>
         </assignmentItems>
         <connector>
@@ -1360,7 +1360,7 @@
                 <leftValueReference>Get_Case.Is_Objector_also_Landowner__c</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
-                    <booleanValue>false</booleanValue>
+                    <stringValue>No</stringValue>
                 </rightValue>
             </conditions>
             <conditions>
