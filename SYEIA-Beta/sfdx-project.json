@@ -7,6 +7,6 @@
   ],
   "name": "SYEIA-Beta",
   "namespace": "",
-  "sfdcLoginUrl": "https://login.salesforce.com",
+  "sfdcLoginUrl": "https://test.salesforce.com",
   "sourceApiVersion": "64.0"
 }
