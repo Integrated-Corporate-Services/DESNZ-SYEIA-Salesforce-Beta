@@ -161,7 +161,6 @@
     <nameField>
         <displayFormat>OBJ-{0000}</displayFormat>
         <label>Objection Reference</label>
-        <startingNumber>1</startingNumber>
         <trackHistory>false</trackHistory>
         <type>AutoNumber</type>
     </nameField>
