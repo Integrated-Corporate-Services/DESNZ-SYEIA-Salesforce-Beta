@@ -3,6 +3,7 @@
     <fullName>Description__c</fullName>
     <label>Item Description</label>
     <length>32768</length>
+    <trackHistory>true</trackHistory>
     <trackTrending>false</trackTrending>
     <type>LongTextArea</type>
     <visibleLines>3</visibleLines>

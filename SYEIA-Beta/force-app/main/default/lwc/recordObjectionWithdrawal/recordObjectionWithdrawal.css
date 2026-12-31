@@ -1,0 +1,16 @@
+.field {
+    margin-bottom: 1rem;
+}
+
+.field:last-child {
+    margin-bottom: 0;
+}
+
+.content {
+    position: relative;
+}
+
+.error-banner {
+    color: #ba0517;
+    font-weight: 700;
+}

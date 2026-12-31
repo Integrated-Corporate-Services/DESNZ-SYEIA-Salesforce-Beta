@@ -1,0 +1,33 @@
+/* The grey "Objections (n)" bar, matching the section headers on the other tabs */
+.objections__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.objections__title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #2e2e2e;
+}
+
+.objections__table {
+    border: 1px solid #e5e5e5;
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+
+.objections__empty {
+    color: #5c5c5c;
+    padding: 0.5rem 0.75rem;
+}
+
+.objections__error {
+    color: #ba0517;
+    font-weight: 700;
+    padding: 0.5rem 0.75rem;
+}

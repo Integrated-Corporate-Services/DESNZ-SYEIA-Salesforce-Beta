@@ -55,6 +55,7 @@
 		<members>InboundForm_NWLWithdrawalHandler</members>
 		<members>InboundForm_Processor</members>
 		<members>InboundForm_ProcessorTest</members>
+		<members>InboundForm_S37AddressMappingTest</members>
 		<members>InboundForm_S37Config</members>
 		<members>InboundForm_S37ConfigTest</members>
 		<members>InboundForm_S37Handler</members>

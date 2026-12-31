@@ -497,6 +497,14 @@ public class InboundForm_NWLConfig {
             'Address_Line_2__c'
         ));
         addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'town_city',
+            'Address_Line_3__c'
+        ));
+                addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
+            'county',
+            'Address_Line_4__c'
+        ));        
+        addresses.addFieldMapping(InboundForm_MappingConfig.stringField(
             'postcode',
             'Postcode__c'
         ));

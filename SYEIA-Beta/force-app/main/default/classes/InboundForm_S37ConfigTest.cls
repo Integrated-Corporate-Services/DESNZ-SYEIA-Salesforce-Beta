@@ -239,9 +239,37 @@ private class InboundForm_S37ConfigTest {
         Assert.isNotNull(addressConfig, 'Addresses collection should exist');
         Assert.areEqual('Parties', addressConfig.parentCollection, 
             'Parent collection should be Parties');
-        Assert.areEqual('application_party_id', addressConfig.parentLinkJsonField, 
-            'Parent link JSON field should match');
+        Assert.areEqual('organisation_id', addressConfig.parentLinkJsonField,
+            'Linked on organisation_id - the payload has no application_party_id');
+        Assert.isTrue(addressConfig.requireAnyOfFields.contains('Address_Line1__c'),
+            'Blank addresses are skipped');
         Test.stopTest();
+    }
+
+    @IsTest
+    static void testGetConfig_RepresentativeAddressesCollection() {
+        InboundForm_MappingConfig.CollectionConfig addressConfig = null;
+        for (InboundForm_MappingConfig.CollectionConfig coll : InboundForm_S37Config.getConfig().collections) {
+            if (coll.collectionName == 'RepresentativeAddresses') {
+                addressConfig = coll;
+            }
+        }
+
+        Assert.isNotNull(addressConfig, 'RepresentativeAddresses collection should exist');
+        Assert.areEqual('Address__c', addressConfig.targetObject);
+        Assert.areEqual('Representatives', addressConfig.parentCollection,
+            'Contact address belongs to the Individual (Representative) party');
+        Assert.areEqual('organisation_id', addressConfig.parentLinkJsonField);
+        Assert.isTrue(addressConfig.requireAnyOfFields.contains('Postcode__c'));
+
+        Set<String> jsonPaths = new Set<String>();
+        for (InboundForm_MappingConfig.FieldMapping mapping : addressConfig.fieldMappings) {
+            jsonPaths.add(mapping.jsonPath);
+        }
+        Assert.isTrue(jsonPaths.containsAll(new Set<String>{
+            'contact_person_line1', 'contact_person_line2', 'contact_person_city',
+            'contact_person_county', 'contact_person_postcode'
+        }), 'All contact_person_* address fields are mapped: ' + jsonPaths);
     }
     
     @IsTest

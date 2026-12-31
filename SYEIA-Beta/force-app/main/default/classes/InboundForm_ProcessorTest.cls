@@ -1835,6 +1835,123 @@ private static String getBacsPaymentEventJson(String applicationId) {
     '}';
 }
 
+@IsTest
+static void testProcessRequests_BacsPaymentEvent_UsesCaseApplicationFeePayment() {
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+
+    CaseTriggerHelper.disableProcessing();
+
+    try {
+        // Mirrors the S37 handler: the fee payment is linked only through Case__c.Payment__c
+        Payment__c applicationFee = new Payment__c(Status__c = 'Pending', Total_Amount__c = 0);
+        insert applicationFee;
+
+        Case__c testCase = new Case__c(
+            Name = 'NWL00118',
+            Status__c = 'New',
+            AWS_Application_Id__c = 'APP-PAYMENT-003',
+            Payment__c = applicationFee.Id
+        );
+        insert testCase;
+        // Case_Before_Save sets new non-CPO cases to Application Received, so compare against the saved status
+        String statusBefore = [SELECT Status__c FROM Case__c WHERE Id = :testCase.Id].Status__c;
+
+        Payment__c additionalPayment = new Payment__c(
+            Case__c = testCase.Id,
+            Payment_Type__c = 'Additional payment',
+            Status__c = 'Additional payment requested',
+            Total_Amount__c = 1250
+        );
+        insert additionalPayment;
+
+        Inbound_Request__c request = new Inbound_Request__c(
+            Payload__c = getBacsPaymentEventJson('APP-PAYMENT-003'),
+            Status__c = 'Received'
+        );
+        insert request;
+
+        Test.startTest();
+        Map<Id, InboundForm_Processor.ProcessingResult> results = InboundForm_Processor.processRequests(
+            new List<Inbound_Request__c>{ [SELECT Id, Payload__c FROM Inbound_Request__c WHERE Id = :request.Id] }
+        );
+        Test.stopTest();
+
+        Assert.isTrue(results.get(request.Id).success, 'Payment event should process successfully');
+
+        Payment__c feeAfter = [SELECT Status__c, Total_Amount__c FROM Payment__c WHERE Id = :applicationFee.Id];
+        Assert.areEqual('PAID', feeAfter.Status__c, 'The Case application fee payment should be updated');
+        Assert.areEqual(Decimal.valueOf('236.50'), feeAfter.Total_Amount__c);
+
+        Payment__c additionalAfter = [SELECT Status__c, Total_Amount__c, Payment_Date__c FROM Payment__c WHERE Id = :additionalPayment.Id];
+        Assert.areEqual('Additional payment requested', additionalAfter.Status__c, 'Additional payment must not be updated');
+        Assert.areEqual(1250, additionalAfter.Total_Amount__c);
+        Assert.isNull(additionalAfter.Payment_Date__c);
+
+        Case__c caseAfter = [SELECT Status__c, Payment__c FROM Case__c WHERE Id = :testCase.Id];
+        Assert.areEqual(statusBefore, caseAfter.Status__c, 'Case status must not change');
+        Assert.areEqual(applicationFee.Id, caseAfter.Payment__c);
+    } finally {
+        CaseTriggerHelper.enableProcessing();
+    }
+}
+
+@IsTest
+static void testProcessRequests_BacsPaymentEvent_NeverUpdatesAdditionalPayment() {
+    InboundForm_Processor.clearAllCaches();
+    InboundForm_ConfigRegistry.clearCache();
+
+    CaseTriggerHelper.disableProcessing();
+
+    try {
+        Case__c testCase = new Case__c(
+            Name = 'NWL00117',
+            Status__c = 'New',
+            AWS_Application_Id__c = 'APP-PAYMENT-002'
+        );
+        insert testCase;
+
+        // Inserted first so an unordered query would pick it up
+        Payment__c additionalPayment = new Payment__c(
+            Case__c = testCase.Id,
+            Payment_Type__c = 'Additional payment',
+            Status__c = 'Additional payment requested',
+            Total_Amount__c = 1250
+        );
+        insert additionalPayment;
+
+        Payment__c applicationFee = new Payment__c(
+            Case__c = testCase.Id,
+            Status__c = 'Pending',
+            Total_Amount__c = 0
+        );
+        insert applicationFee;
+
+        Inbound_Request__c request = new Inbound_Request__c(
+            Payload__c = getBacsPaymentEventJson('APP-PAYMENT-002'),
+            Status__c = 'Received'
+        );
+        insert request;
+
+        Test.startTest();
+        InboundForm_Processor.processRequests(new List<Inbound_Request__c>{
+            [SELECT Id, Payload__c FROM Inbound_Request__c WHERE Id = :request.Id]
+        });
+        Test.stopTest();
+
+        Payment__c additionalAfter = [SELECT Status__c, Total_Amount__c, Payment_Date__c FROM Payment__c WHERE Id = :additionalPayment.Id];
+        Assert.areEqual('Additional payment requested', additionalAfter.Status__c, 'Additional payment must not be updated');
+        Assert.areEqual(1250, additionalAfter.Total_Amount__c);
+        Assert.isNull(additionalAfter.Payment_Date__c);
+
+        Payment__c feeAfter = [SELECT Status__c, Total_Amount__c FROM Payment__c WHERE Id = :applicationFee.Id];
+        Assert.areEqual('PAID', feeAfter.Status__c, 'Application fee payment should be updated');
+        Assert.areEqual(Decimal.valueOf('236.50'), feeAfter.Total_Amount__c);
+    } finally {
+        CaseTriggerHelper.enableProcessing();
+    }
+}
+
 
 @IsTest
 static void testProcessRequests_NWLReassignment() {
@@ -2245,6 +2362,189 @@ static void testProcessRequests_BulkNWLAddressLinking() {
         CaseTriggerHelper.enableProcessing();
         InboundRequestTriggerHelper.enableProcessing();
     }
+}
+
+// trigger; unmatched requests are marked Failed and the application fee payment is never touched
+@IsTest
+static void testAdditionalPaymentResponse_RoutedAndUnmatchedMarkedFailed() {
+    CaseTriggerHelper.disableProcessing();
+    Payment__c applicationFee = new Payment__c(Status__c = 'success', Total_Amount__c = 100);
+    insert applicationFee;
+    Case__c testCase = new Case__c(
+        Name = 'S3700045',
+        Case_Type__c = 'Section 37',
+        Status__c = 'In-Progress',
+        AWS_Application_Id__c = 'APP-ADDPAY-RESPONSE',
+        Payment__c = applicationFee.Id
+    );
+    insert testCase;
+    Payment__c additional = new Payment__c(
+        Case__c = testCase.Id,
+        Payment_Type__c = 'Additional payment',
+        Status__c = 'Additional payment requested',
+        Total_Amount__c = 462.50,
+        Submission_Key__c = 'c71d9f4b-8e52-4a3f-b6d1-91e7c2a5f84e'
+    );
+    insert additional;
+    CaseTriggerHelper.enableProcessing();
+
+    String template =
+        '{"event_type":"ADDITIONAL_PAYMENT_RESPONSE","applicationId":"APP-ADDPAY-RESPONSE",' +
+        '"salesforceRequestId":"KEY","payment":{"paymentMethod":"BACS",' +
+        '"paymentStatus":"Processing additional payment","invoiceReference":"INV02/S3700045"}}';
+    List<Inbound_Request__c> requests = new List<Inbound_Request__c>{
+        new Inbound_Request__c(
+            Payload__c = template.replace('KEY', additional.Submission_Key__c),
+            Status__c = 'Received'
+        ),
+        new Inbound_Request__c(
+            Payload__c = template.replace('KEY', 'no-such-request'),
+            Status__c = 'Received'
+        )
+    };
+
+    Test.startTest();
+    insert requests;
+    Test.stopTest();
+
+    Map<Id, Inbound_Request__c> after = new Map<Id, Inbound_Request__c>(
+        [SELECT Status__c, Error_Log_Text__c FROM Inbound_Request__c WHERE Id IN :requests]
+    );
+    Assert.areEqual(
+        'Processed',
+        after.get(requests[0].Id).Status__c,
+        'Matched response should be Processed: ' + after.get(requests[0].Id).Error_Log_Text__c
+    );
+    Assert.areEqual('Failed', after.get(requests[1].Id).Status__c, 'Unmatched responses are marked Failed');
+    Assert.isTrue(after.get(requests[1].Id).Error_Log_Text__c.contains('No additional payment request found'));
+
+    Assert.areEqual(
+        'Processing additional payment',
+        [SELECT Status__c FROM Payment__c WHERE Id = :additional.Id].Status__c
+    );
+    Payment__c feeAfter = [SELECT Status__c, Total_Amount__c FROM Payment__c WHERE Id = :applicationFee.Id];
+    Assert.areEqual('success', feeAfter.Status__c, 'Application fee payment must not change');
+    Assert.areEqual(100, feeAfter.Total_Amount__c);
+}
+
+private static InboundForm_Processor.ProcessingResult processFirResponse(String applicationId, String firId) {
+    Inbound_Request__c request = new Inbound_Request__c(
+        Payload__c = JSON.serialize(new Map<String, Object>{
+            'event_type' => 'FIR_RESPONSE_SUBMITTED',
+            'applicationId' => applicationId,
+            'salesforceFirId' => firId,
+            'response' => new Map<String, Object>{ 'comment' => 'Information attached as requested' }
+        }),
+        Status__c = 'Received'
+    );
+    InboundRequestTriggerHelper.disableProcessing();
+    insert request;
+    InboundRequestTriggerHelper.enableProcessing();
+    return InboundForm_Processor.processRequests(new List<Inbound_Request__c>{
+        [SELECT Id, Payload__c FROM Inbound_Request__c WHERE Id = :request.Id]
+    }).get(request.Id);
+}
+
+@IsTest
+static void testProcessRequests_FIRResponseSubmitted() {
+    InboundForm_Processor.clearAllCaches();
+    CaseTriggerHelper.disableProcessing();
+    Case__c testCase = new Case__c(Name = 'NWL00119', Status__c = 'New', AWS_Application_Id__c = 'APP-FIR-001');
+    insert testCase;
+    CaseTriggerHelper.enableProcessing();
+    Further_Information_Requested__c fir = new Further_Information_Requested__c(Case__c = testCase.Id);
+    insert fir;
+
+    Test.startTest();
+    InboundForm_Processor.ProcessingResult result = processFirResponse('APP-FIR-001', fir.Id);
+    InboundForm_Processor.ProcessingResult missingApplication = processFirResponse('', fir.Id);
+    InboundForm_Processor.ProcessingResult unknownFir = processFirResponse('APP-FIR-UNKNOWN', fir.Id);
+    Test.stopTest();
+
+    Assert.isTrue(result.success, String.join(result.errors, '; '));
+    Assert.areEqual('FIR_RESPONSE_SUBMITTED', result.formType);
+    Further_Information_Requested__c firAfter = [
+        SELECT Comment_From_Applicant__c, Date_Information_was_Received__c
+        FROM Further_Information_Requested__c
+        WHERE Id = :fir.Id
+    ];
+    Assert.areEqual('Information attached as requested', firAfter.Comment_From_Applicant__c);
+    Assert.areEqual(System.today(), firAfter.Date_Information_was_Received__c);
+
+    Assert.isFalse(missingApplication.success);
+    Assert.isTrue(String.join(missingApplication.errors, ' ').contains('applicationId missing'));
+    Assert.isFalse(unknownFir.success);
+    Assert.isTrue(String.join(unknownFir.errors, ' ').contains('No Case or FIR found'));
+}
+
+@IsTest
+static void testValueConversions() {
+    Assert.isNull(InboundForm_Processor.convertToInteger(null));
+    Assert.areEqual(5, InboundForm_Processor.convertToInteger(5));
+    Assert.areEqual(5, InboundForm_Processor.convertToInteger(Decimal.valueOf('5.7')));
+    Assert.areEqual(5, InboundForm_Processor.convertToInteger(5L));
+    Assert.areEqual(12, InboundForm_Processor.convertToInteger('12'));
+    Assert.isNull(InboundForm_Processor.convertToInteger('abc'));
+    Assert.isNull(InboundForm_Processor.convertToInteger(true));
+
+    Assert.isNull(InboundForm_Processor.convertToDecimal(null));
+    Assert.areEqual(Decimal.valueOf('1.5'), InboundForm_Processor.convertToDecimal(Decimal.valueOf('1.5')));
+    Assert.areEqual(3, InboundForm_Processor.convertToDecimal(3));
+    Assert.areEqual(3, InboundForm_Processor.convertToDecimal(3L));
+    Assert.areEqual(Decimal.valueOf('2.5'), InboundForm_Processor.convertToDecimal(Double.valueOf('2.5')));
+    Assert.areEqual(Decimal.valueOf('7.25'), InboundForm_Processor.convertToDecimal('7.25'));
+    Assert.isNull(InboundForm_Processor.convertToDecimal('abc'));
+    Assert.isNull(InboundForm_Processor.convertToDecimal(true));
+
+    Assert.isNull(InboundForm_Processor.convertToBoolean(null));
+    Assert.isTrue(InboundForm_Processor.convertToBoolean(true));
+    Assert.isTrue(InboundForm_Processor.convertToBoolean(' Yes '));
+    Assert.isFalse(InboundForm_Processor.convertToBoolean('0'));
+    Assert.isNull(InboundForm_Processor.convertToBoolean('maybe'));
+    Assert.isNull(InboundForm_Processor.convertToBoolean(1));
+
+    Assert.isNull(InboundForm_Processor.convertToCurrency(null));
+    Assert.areEqual(Decimal.valueOf('9.99'), InboundForm_Processor.convertToCurrency(Decimal.valueOf('9.99')));
+    Assert.areEqual(Decimal.valueOf('2.5'), InboundForm_Processor.convertToCurrency(Double.valueOf('2.5')));
+    Assert.areEqual(4, InboundForm_Processor.convertToCurrency(4));
+    Assert.areEqual(Decimal.valueOf('1950.00'), InboundForm_Processor.convertToCurrency('£1,950.00'));
+    Assert.isNull(InboundForm_Processor.convertToCurrency(' '));
+    Assert.isNull(InboundForm_Processor.convertToCurrency('n/a'));
+
+    Assert.isNull(InboundForm_Processor.convertToDate(null));
+    Assert.isNull(InboundForm_Processor.convertToDate(''));
+    Assert.areEqual(Date.newInstance(2026, 10, 7), InboundForm_Processor.convertToDate('2026/10/07T10:00:00Z'));
+    Assert.isNull(InboundForm_Processor.convertToDate('not-a-date'));
+
+    Assert.isNull(InboundForm_Processor.convertToDateTime(null));
+    Assert.isNull(InboundForm_Processor.convertToDateTime(''));
+    Assert.areEqual(
+        Datetime.newInstanceGmt(2026, 12, 24, 11, 57, 51),
+        InboundForm_Processor.convertToDateTime('2026-12-24T11:57:51.692Z')
+    );
+    Assert.areEqual(
+        Datetime.newInstanceGmt(2026, 12, 24, 11, 57, 51),
+        InboundForm_Processor.convertToDateTime('2026-12-24T11:57:51+00:00')
+    );
+    Assert.areEqual(
+        Datetime.newInstanceGmt(2026, 12, 24, 11, 57, 51),
+        InboundForm_Processor.convertToDateTime('2026-12-24T11:57:51-05:00')
+    );
+    Assert.isNull(InboundForm_Processor.convertToDateTime('not-a-datetime'));
+
+    Assert.isNull(InboundForm_Processor.convertToCsvString(null));
+    Assert.areEqual('a,b', InboundForm_Processor.convertToCsvString(new List<Object>{ ' a ', null, '', 'b' }));
+    Assert.isNull(InboundForm_Processor.convertToCsvString(new List<Object>{ ' ' }));
+    Assert.areEqual('single', InboundForm_Processor.convertToCsvString(' single '));
+    Assert.isNull(InboundForm_Processor.convertToCsvString(' '));
+
+    Assert.isNull(InboundForm_Processor.convertDefault('', InboundForm_MappingConfig.DataType.STRING_TYPE));
+    Assert.areEqual(3, InboundForm_Processor.convertDefault('3', InboundForm_MappingConfig.DataType.INTEGER_TYPE));
+    Assert.areEqual(Decimal.valueOf('3.5'), InboundForm_Processor.convertDefault('3.5', InboundForm_MappingConfig.DataType.DECIMAL_TYPE));
+    Assert.areEqual(true, InboundForm_Processor.convertDefault('true', InboundForm_MappingConfig.DataType.BOOLEAN_TYPE));
+    Assert.areEqual(Date.newInstance(2026, 1, 2), InboundForm_Processor.convertDefault('2026-01-02', InboundForm_MappingConfig.DataType.DATE_TYPE));
+    Assert.areEqual('text', InboundForm_Processor.convertDefault('text', InboundForm_MappingConfig.DataType.STRING_TYPE));
+    Assert.areEqual('oops', InboundForm_Processor.convertDefault('oops', InboundForm_MappingConfig.DataType.INTEGER_TYPE), 'Falls back to the raw value');
 }
 
 }

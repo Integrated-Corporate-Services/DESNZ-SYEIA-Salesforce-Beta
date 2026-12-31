@@ -1,0 +1,27 @@
+/* Spacing between fields, as in the design */
+.field {
+    margin-bottom: 1rem;
+}
+
+.field:last-child {
+    margin-bottom: 0;
+}
+
+/* Keeps the saving spinner inside the form */
+.content {
+    position: relative;
+}
+
+.error-banner {
+    color: #ba0517;
+    font-weight: 700;
+}
+
+.file-list {
+    margin-top: 0.5rem;
+}
+
+.file-list__item {
+    color: #2e2e2e;
+    font-size: 0.8125rem;
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomNotificationType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customNotifTypeName>Additional Payment Update Notification</customNotifTypeName>
+    <description>Bell notification to the assigned Case Officer when AWS updates an additional payment request to Processing additional payment or Paid (SYEIA-2466).</description>
+    <desktop>true</desktop>
+    <masterLabel>Additional Payment Update Notification</masterLabel>
+    <mobile>true</mobile>
+    <slack>false</slack>
+</CustomNotificationType>

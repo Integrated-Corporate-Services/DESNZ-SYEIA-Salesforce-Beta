@@ -1,0 +1,72 @@
+<template>
+    <lightning-quick-action-panel header="Record withdrawal">
+        <div class="content">
+            <template lwc:if={isSaving}>
+                <lightning-spinner alternative-text="Recording withdrawal" size="small"></lightning-spinner>
+            </template>
+
+            <template lwc:if={bannerMessage}>
+                <p class="error-banner slds-m-bottom_medium" role="alert" data-id="banner">{bannerMessage}</p>
+            </template>
+
+            <div class="field">
+                <lightning-combobox
+                    label="Withdraw this objection?"
+                    options={withdrawOptions}
+                    value={withdraw}
+                    onchange={handleWithdrawChange}
+                    data-id="withdraw"
+                ></lightning-combobox>
+            </div>
+
+            <div class="field">
+                <lightning-textarea
+                    label="Reason given (optional)"
+                    value={reason}
+                    onchange={handleReasonChange}
+                    data-id="reason"
+                ></lightning-textarea>
+            </div>
+
+            <div class="field">
+                <lightning-input
+                    type="date"
+                    date-style="medium"
+                    label="Date submitted"
+                    max={today}
+                    message-when-range-overflow={futureDateMessage}
+                    value={dateSubmitted}
+                    onchange={handleDateChange}
+                    data-id="date-submitted"
+                ></lightning-input>
+            </div>
+
+            <div class="field">
+                <lightning-combobox
+                    label="Source"
+                    options={sourceOptions}
+                    value={source}
+                    onchange={handleSourceChange}
+                    data-id="source"
+                ></lightning-combobox>
+            </div>
+        </div>
+
+        <div slot="footer">
+            <lightning-button
+                label="Cancel"
+                onclick={handleCancel}
+                disabled={isSaving}
+                class="slds-m-right_x-small"
+                data-id="cancel"
+            ></lightning-button>
+            <lightning-button
+                variant="brand"
+                label="Save"
+                onclick={handleSave}
+                disabled={isSaving}
+                data-id="save"
+            ></lightning-button>
+        </div>
+    </lightning-quick-action-panel>
+</template>

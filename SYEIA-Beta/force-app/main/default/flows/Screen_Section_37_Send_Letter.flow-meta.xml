@@ -476,13 +476,42 @@
     </decisions>
     <description>Send Section 37 Letter
 Email Template
-LPA Email
-Section 37</description>
+LPA Email</description>
     <environments>Default</environments>
+    <formulas>
+        <name>form_additionalEmailRecipientTrimmed</name>
+        <dataType>String</dataType>
+        <expression>TRIM(
+    SUBSTITUTE(
+        SUBSTITUTE(
+            {!varAdditionalRecipientEmail},
+            &quot;,&quot;,
+            &quot; &quot;
+        ),
+        &quot; &quot;,
+        &quot;&quot;
+    )
+)</expression>
+    </formulas>
     <formulas>
         <name>formula_emailSubject_DV</name>
         <dataType>String</dataType>
         <expression> &quot;Consent issued for application to develop overhead lines: &quot; &amp;  {!Get_Case.Name}</expression>
+    </formulas>
+    <formulas>
+        <name>var_defaultStringTrimed</name>
+        <dataType>String</dataType>
+        <expression>TRIM(
+    SUBSTITUTE(
+        SUBSTITUTE(
+            {!var_defaultToAddressValue},
+            &quot;,&quot;,
+            &quot; &quot;
+        ),
+        &quot; &quot;,
+        &quot;&quot;
+    )
+)</expression>
     </formulas>
     <interviewLabel>Screen - Section 37 - Send Letter {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Screen - Section 37 - Send Letter</label>
@@ -720,8 +749,22 @@ Section 37</description>
                 <elementReference>collection_CDLIds</elementReference>
             </value>
         </filters>
+        <filters>
+            <field>FileType</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>PDF</stringValue>
+            </value>
+        </filters>
         <getFirstRecordOnly>false</getFirstRecordOnly>
         <object>ContentVersion</object>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>ContentDocumentId</queriedFields>
+        <queriedFields>Title</queriedFields>
+        <queriedFields>FileExtension</queriedFields>
+        <queriedFields>ContentSize</queriedFields>
+        <queriedFields>CreatedDate</queriedFields>
+        <queriedFields>FileType</queriedFields>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
     <recordLookups>
@@ -940,7 +983,7 @@ Section 37</description>
                     <name>To_Address_Text</name>
                     <dataType>String</dataType>
                     <defaultValue>
-                        <elementReference>var_defaultToAddressValue</elementReference>
+                        <elementReference>var_defaultStringTrimed</elementReference>
                     </defaultValue>
                     <fieldText>To Address</fieldText>
                     <fieldType>InputField</fieldType>
@@ -965,7 +1008,7 @@ Section 37</description>
                     <name>CC_Address_Text</name>
                     <dataType>String</dataType>
                     <defaultValue>
-                        <elementReference>varAdditionalRecipientEmail</elementReference>
+                        <elementReference>form_additionalEmailRecipientTrimmed</elementReference>
                     </defaultValue>
                     <fieldText>CC Address</fieldText>
                     <fieldType>InputField</fieldType>

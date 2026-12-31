@@ -3,6 +3,40 @@
     <apiVersion>65.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <assignments>
+        <name>Assign_Abeyance_End_Date_First</name>
+        <label>Assign Abeyance End Date First</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.X1st_Abeyance_End_Date__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varNow</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <isGoTo>true</isGoTo>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Assign_Abeyance_End_Date_Second</name>
+        <label>Assign Abeyance End Date Second</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.X2nd_Abeyance_End_Date__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varNow</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <isGoTo>true</isGoTo>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
         <name>Assign_Application_Fee_and_Date</name>
         <label>Assign Application Fee and Date</label>
         <locationX>0</locationX>
@@ -50,7 +84,7 @@
             <assignToReference>$Record.CTWR_Deadline__c</assignToReference>
             <operator>Add</operator>
             <value>
-                <numberValue>30.0</numberValue>
+                <numberValue>42.0</numberValue>
             </value>
         </assignmentItems>
         <connector>
@@ -195,6 +229,29 @@
         <locationX>0</locationX>
         <locationY>0</locationY>
         <assignmentItems>
+            <assignToReference>$Record.X1st_Abeyance_Duration_In_Days__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>form_1st_Abeyance_Duration</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.X2nd_Abeyance_Duration_In_Days__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>form_2nd_Abeyance_Duration</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Decision_On_Procedural_Letter_Changes</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Assign_In_Abeyance_Defaults_First</name>
+        <label>Assign In Abeyance Defaults First</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
             <assignToReference>$Record.X1st_Abeyance_Start_Date__c</assignToReference>
             <operator>Assign</operator>
             <value>
@@ -216,7 +273,7 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Decision_On_Procedural_Letter_Changes</targetReference>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -239,7 +296,38 @@
             </value>
         </assignmentItems>
         <connector>
-            <targetReference>Decision_On_Procedural_Letter_Changes</targetReference>
+            <isGoTo>true</isGoTo>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
+        </connector>
+    </assignments>
+    <assignments>
+        <name>Assign_In_Abeyance_Defaults_Second</name>
+        <label>Assign In Abeyance Defaults Second</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.X2nd_Abeyance_Start_Date__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>varNow</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.X1st_Abeyance_Duration_In_Days__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>form_1st_Abeyance_Duration</elementReference>
+            </value>
+        </assignmentItems>
+        <assignmentItems>
+            <assignToReference>$Record.X2nd_Abeyance_Duration_In_Days__c</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>form_2nd_Abeyance_Duration</elementReference>
+            </value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
         </connector>
     </assignments>
     <assignments>
@@ -1268,7 +1356,7 @@
         <locationX>0</locationX>
         <locationY>0</locationY>
         <defaultConnector>
-            <targetReference>Decision_On_Procedural_Letter_Changes</targetReference>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
         </defaultConnector>
         <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
         <rules>
@@ -1296,7 +1384,7 @@
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Assign_In_Abeyance_Defaults</targetReference>
+                <targetReference>In_Abeyance_Changed_First_or_Second</targetReference>
             </connector>
             <label>In Abeyance Changed</label>
         </rules>
@@ -1321,6 +1409,42 @@
                 <targetReference>Assign_In_Abeyance_Defaults_Not_changed</targetReference>
             </connector>
             <label>In Abeyance</label>
+        </rules>
+        <rules>
+            <name>In_Abeyance_Changed_From</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record__Prior.Status__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>In Abeyance</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Case_Type__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Necessary Wayleaves</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Status__c</leftValueReference>
+                <operator>IsChanged</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Status__c</leftValueReference>
+                <operator>NotEqualTo</operator>
+                <rightValue>
+                    <stringValue>In Abeyance</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>In_Abeyance_First_or_Second</targetReference>
+            </connector>
+            <label>In Abeyance Changed From</label>
         </rules>
     </decisions>
     <decisions>
@@ -1500,6 +1624,115 @@
                 <targetReference>Update_DNO_Name</targetReference>
             </connector>
             <label>DNO Is Changed</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>In_Abeyance_Changed_First_or_Second</name>
+        <label>In Abeyance Changed First or Second</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Default Outcome</defaultConnectorLabel>
+        <rules>
+            <name>In_Abeyance_Changed_First</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.X1st_Abeyance_Start_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_In_Abeyance_Defaults_First</targetReference>
+            </connector>
+            <label>In Abeyance Changed First</label>
+        </rules>
+        <rules>
+            <name>In_Abeyance_Changed_Second</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.X2nd_Abeyance_Start_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.X1st_Abeyance_Start_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.X1st_Abeyance_End_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_In_Abeyance_Defaults_Second</targetReference>
+            </connector>
+            <label>In Abeyance Changed Second</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>In_Abeyance_First_or_Second</name>
+        <label>In Abeyance First or Second</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <isGoTo>true</isGoTo>
+            <targetReference>Assign_In_Abeyance_Defaults</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Default</defaultConnectorLabel>
+        <rules>
+            <name>In_Abeyance_First</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.X1st_Abeyance_Start_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.X1st_Abeyance_End_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_Abeyance_End_Date_First</targetReference>
+            </connector>
+            <label>In Abeyance First</label>
+        </rules>
+        <rules>
+            <name>In_Abeyance_Second</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.X2nd_Abeyance_Start_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.X2nd_Abeyance_End_Date__c</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Assign_Abeyance_End_Date_Second</targetReference>
+            </connector>
+            <label>In Abeyance Second</label>
         </rules>
     </decisions>
     <decisions>

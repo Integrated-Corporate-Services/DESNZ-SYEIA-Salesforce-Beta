@@ -2,7 +2,7 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Order_Purpose__c</fullName>
     <description>CPO POC: purpose of the compulsory purchase order.</description>
-    <label>Order Purpose</label>
+    <label>What the Order is For</label>
     <length>32768</length>
     <trackHistory>false</trackHistory>
     <trackTrending>false</trackTrending>
